@@ -18,6 +18,7 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
+  Star,
   Sun,
   Terminal,
   Trash2,
@@ -180,6 +181,10 @@ export default function App() {
   const [timeWindow, setTimeWindow] = useState<TimeWindow>('all');
   const [search, setSearch] = useState('');
   const [showArchived, setShowArchived] = useState(false);
+  const [pinnedOnly, setPinnedOnly] = useState(false);
+  const [starredOnly, setStarredOnly] = useState(false);
+  const [milestoneOnly, setMilestoneOnly] = useState(false);
+  const [pinnedFirst, setPinnedFirst] = useState(true);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
@@ -260,8 +265,11 @@ export default function App() {
     const windowed = filterPostsByWindow(posts, timeWindow);
     const q = search.trim().toLowerCase();
 
-    return windowed.filter((p) => {
+    const list = windowed.filter((p) => {
       if (!showArchived && p.archived) return false;
+      if (pinnedOnly && !p.pinned) return false;
+      if (starredOnly && !p.starred) return false;
+      if (milestoneOnly && !p.milestone) return false;
       if (selectedAgents.length > 0 && !selectedAgents.includes(p.agent)) return false;
       if (selectedChannels.length > 0 && !selectedChannels.includes(p.channel)) return false;
       if (selectedStatuses.length > 0 && !selectedStatuses.includes(p.status)) return false;
@@ -271,7 +279,22 @@ export default function App() {
       }
       return true;
     });
-  }, [posts, timeWindow, search, showArchived, selectedAgents, selectedChannels, selectedStatuses]);
+
+    if (!pinnedFirst) return list;
+    return [...list].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+  }, [
+    posts,
+    timeWindow,
+    search,
+    showArchived,
+    pinnedOnly,
+    starredOnly,
+    milestoneOnly,
+    pinnedFirst,
+    selectedAgents,
+    selectedChannels,
+    selectedStatuses,
+  ]);
 
   const runs = useMemo(() => computeChannelRuns(posts), [posts]);
   const velocityStats = useMemo(() => computeAgentVelocity(posts), [posts]);
@@ -329,6 +352,9 @@ export default function App() {
     setSelectedAgents([]);
     setSelectedChannels([]);
     setSelectedStatuses([]);
+    setPinnedOnly(false);
+    setStarredOnly(false);
+    setMilestoneOnly(false);
     setTimeWindow('all');
     setSearch('');
   };
@@ -352,6 +378,21 @@ export default function App() {
       label: composerOpen ? 'Hide Post Composer' : 'Show Post Composer',
       hint: 'c',
       onSelect: () => setComposerOpen((v) => !v),
+    },
+    {
+      id: 'toggle-milestones',
+      label: milestoneOnly ? 'Show All Steps (Clear Milestones Filter)' : 'Filter: Milestones Only',
+      onSelect: () => setMilestoneOnly((v) => !v),
+    },
+    {
+      id: 'toggle-pinned',
+      label: pinnedOnly ? 'Show All Steps (Clear Pinned Filter)' : 'Filter: Pinned Only',
+      onSelect: () => setPinnedOnly((v) => !v),
+    },
+    {
+      id: 'toggle-starred',
+      label: starredOnly ? 'Show All Steps (Clear Starred Filter)' : 'Filter: Starred / Faved Only',
+      onSelect: () => setStarredOnly((v) => !v),
     },
     {
       id: 'toggle-theme',
@@ -384,6 +425,9 @@ export default function App() {
     selectedAgents.length > 0 ||
     selectedChannels.length > 0 ||
     selectedStatuses.length > 0 ||
+    pinnedOnly ||
+    starredOnly ||
+    milestoneOnly ||
     timeWindow !== 'all' ||
     search.trim().length > 0;
 
@@ -618,8 +662,77 @@ export default function App() {
                 </div>
               )}
 
+              <div>
+                <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Quick Views
+                </div>
+                <div className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => setMilestoneOnly((v) => !v)}
+                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
+                      milestoneOnly
+                        ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Flag className="h-3.5 w-3.5 text-amber-500" />
+                      Milestones
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      {posts.filter((p) => p.milestone && (showArchived || !p.archived)).length}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPinnedOnly((v) => !v)}
+                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
+                      pinnedOnly
+                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Pin className="h-3.5 w-3.5 text-indigo-500" />
+                      Pinned
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      {posts.filter((p) => p.pinned && (showArchived || !p.archived)).length}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStarredOnly((v) => !v)}
+                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
+                      starredOnly
+                        ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Star className="h-3.5 w-3.5 text-amber-400" />
+                      Starred
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      {posts.filter((p) => p.starred && (showArchived || !p.archived)).length}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
               <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
                 <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pinnedFirst}
+                    onChange={(e) => setPinnedFirst(e.target.checked)}
+                    className="rounded border-slate-300 text-indigo-600"
+                  />
+                  Pin pinned posts to top
+                </label>
+
+                <label className="mt-2 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={showArchived}
@@ -723,6 +836,43 @@ export default function App() {
                       className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-0.5 font-mono text-xs text-slate-800 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
                     >
                       #{c} <X className="h-3 w-3" />
+                    </button>
+                  ))}
+                  {milestoneOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setMilestoneOnly(false)}
+                      className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950/70 dark:text-amber-300 cursor-pointer"
+                    >
+                      <Flag className="h-3 w-3" /> Milestones <X className="h-3 w-3" />
+                    </button>
+                  )}
+                  {pinnedOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setPinnedOnly(false)}
+                      className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 cursor-pointer"
+                    >
+                      <Pin className="h-3 w-3" /> Pinned <X className="h-3 w-3" />
+                    </button>
+                  )}
+                  {starredOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setStarredOnly(false)}
+                      className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950/70 dark:text-amber-300 cursor-pointer"
+                    >
+                      <Star className="h-3 w-3" /> Starred <X className="h-3 w-3" />
+                    </button>
+                  )}
+                  {selectedStatuses.map((st) => (
+                    <button
+                      key={`s-${st}`}
+                      type="button"
+                      onClick={() => toggleFilter(selectedStatuses, st, setSelectedStatuses)}
+                      className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-800 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+                    >
+                      {STATUS_META[st]?.label || st} <X className="h-3 w-3" />
                     </button>
                   ))}
                   <button
