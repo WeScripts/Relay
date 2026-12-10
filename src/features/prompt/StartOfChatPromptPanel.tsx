@@ -4,6 +4,7 @@ import { Button, Card } from '../../components/ui';
 
 const AGENT_PRESETS = ['Antigravity', 'Claude Code', 'Cursor', 'Codex', 'Windsurf', 'Custom'];
 type Verbosity = 'minimal' | 'standard' | 'full';
+type AiScenario = 'single' | 'parallel' | 'recovery' | 'ci';
 
 /** Interactive generator for copy-pasteable Protocol v2 Start-of-Chat AI prompts. */
 export function StartOfChatPromptPanel() {
@@ -11,6 +12,9 @@ export function StartOfChatPromptPanel() {
   const [customAgent, setCustomAgent] = useState('');
   const [channel, setChannel] = useState('feature-work');
   const [verbosity, setVerbosity] = useState<Verbosity>('standard');
+  const [scenario, setScenario] = useState<AiScenario>('single');
+  const [includeAuth, setIncludeAuth] = useState(false);
+  const [includeGetFallback, setIncludeGetFallback] = useState(true);
   const [copied, setCopied] = useState(false);
 
   const effectiveAgent = agent === 'Custom' ? customAgent.trim() || 'AI Agent' : agent;
@@ -26,6 +30,21 @@ export function StartOfChatPromptPanel() {
           ? '- Post phase: "start" (working) when beginning a step and phase: "finish" (done|error) when completing it.'
           : '- Post phase: "start" (working), phase: "finish" (done|error|skipped), and phase: "meta" notes with duration_ms & token estimates.';
 
+    const scenarioRules =
+      scenario === 'parallel'
+        ? `- Before editing shared files: post phase: "meta", status: "note" with text "[Coder] Locks: <paths>".\n- If another agent/task is locking your target files, post status: "blocked" (phase: "meta") and wait.`
+        : scenario === 'recovery'
+          ? `- On step N failure: finish step N with status: "error", then start step N+1 with parent_step: N.\n- Two consecutive status: "error" finishes -> post status: "blocked" (phase: "meta"), stop, and ask the human.`
+          : scenario === 'ci'
+            ? `- Do not pause for waiting_user unless modifying secrets/CI; emit a final milestone: true, closeout: true summary on completion.`
+            : `- Summarize completed stages with milestone: true and closeout: true.`;
+
+    const authHeader = includeAuth ? `\nAuthorization: Bearer <RELAY_API_KEY>` : '';
+    const getOrigin = endpoint.replace(/\/api\/posts$/, '');
+    const getFallbackBlock = includeGetFallback
+      ? `\n\nGET Fallback (for curl-only / sandboxed environments):\nGET ${getOrigin}/api/post?agent=${encodeURIComponent(effectiveAgent)}&channel=${encodeURIComponent(cleanChannel)}&status=note&phase=meta&text=<urlencoded>`
+      : '';
+
     return `Before or after each step you perform, post a live progress update to my Relay feed so I can monitor your work in real time.
 
 Identity & Channel:
@@ -35,14 +54,16 @@ Identity & Channel:
 
 Protocol Rules:
 ${cadenceRule}
+${scenarioRules}
 - Consuming steps use idempotency_key: "<task_id>:<step>:<phase>".
 - Non-consuming notes (note|waiting_user|blocked) use phase: "meta" and idempotency_key: "<task_id>:<step>:meta:<nonce>".
+- Security: Never post tokens, passwords, .env contents, or secrets.
 
 POST ${endpoint}
-Content-Type: application/json
+Content-Type: application/json${authHeader}
 Body:
 {
-  "schema": 1,
+  "schema": 2,
   "task_id": "${cleanChannel}",
   "agent": "${effectiveAgent}",
   "channel": "${cleanChannel}",
@@ -52,11 +73,12 @@ Body:
   "parent_step": null,
   "status": "working|done|error|blocked|waiting_user|skipped|canceled|note",
   "milestone": <boolean>,
+  "closeout": <boolean>,
   "text": "<concise step summary>",
   "created_at": "<ISO-8601 UTC>",
   "idempotency_key": "${cleanChannel}:<step>:<phase>"
-}`;
-  }, [cleanChannel, effectiveAgent, endpoint, verbosity]);
+}${getFallbackBlock}`;
+  }, [cleanChannel, effectiveAgent, endpoint, includeAuth, includeGetFallback, scenario, verbosity]);
 
   async function copyPrompt() {
     await navigator.clipboard.writeText(promptText);
@@ -93,7 +115,7 @@ Body:
           ))}
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {agent === 'Custom' && (
             <label className="block text-xs">
               <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
@@ -122,6 +144,22 @@ Body:
 
           <label className="block text-xs">
             <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
+              AI Usage Scenario
+            </span>
+            <select
+              value={scenario}
+              onChange={(e) => setScenario(e.target.value as AiScenario)}
+              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+            >
+              <option value="single">Single Agent (Default)</option>
+              <option value="parallel">Multi-Agent / File Locks</option>
+              <option value="recovery">Error Recovery &amp; Escalation</option>
+              <option value="ci">CI / Headless Runner</option>
+            </select>
+          </label>
+
+          <label className="block text-xs">
+            <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
               Logging Verbosity
             </span>
             <select
@@ -129,15 +167,36 @@ Body:
               onChange={(e) => setVerbosity(e.target.value as Verbosity)}
               className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
             >
-              <option value="minimal">Minimal (Milestones & Errors)</option>
-              <option value="standard">Standard (Start & Finish per Step)</option>
+              <option value="minimal">Minimal (Milestones &amp; Errors)</option>
+              <option value="standard">Standard (Start &amp; Finish per Step)</option>
               <option value="full">Full (Steps + Meta Notes + Metrics)</option>
             </select>
           </label>
         </div>
 
+        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-300">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeGetFallback}
+              onChange={(e) => setIncludeGetFallback(e.target.checked)}
+              className="rounded border-slate-300 text-indigo-600"
+            />
+            Include GET fallback snippet
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeAuth}
+              onChange={(e) => setIncludeAuth(e.target.checked)}
+              className="rounded border-slate-300 text-indigo-600"
+            />
+            Include Bearer auth header
+          </label>
+        </div>
+
         <div className="relative">
-          <pre className="max-h-96 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
+          <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-800 sm:whitespace-pre sm:p-4 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
             {promptText}
           </pre>
           <div className="mt-3 flex justify-end">
