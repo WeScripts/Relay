@@ -803,6 +803,11 @@ export default function App() {
                 selectedStatuses={selectedStatuses}
                 onToggleStatus={(st) => toggleFilter(selectedStatuses, st, setSelectedStatuses)}
                 hasItems={filteredPosts.length > 0}
+                totalFiltered={filteredPosts.length}
+                allFilteredSelected={
+                  filteredPosts.length > 0 &&
+                  filteredPosts.every((p) => selectedIds.includes(p.id))
+                }
                 onToggleSelectPage={() => {
                   const pageIds = paginatedPosts.map((p) => p.id);
                   const allSelected =
@@ -812,6 +817,12 @@ export default function App() {
                   } else {
                     setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
                   }
+                }}
+                onToggleSelectAllFiltered={() => {
+                  const allIds = filteredPosts.map((p) => p.id);
+                  const allSelected =
+                    allIds.length > 0 && allIds.every((id) => selectedIds.includes(id));
+                  setSelectedIds(allSelected ? [] : allIds);
                 }}
                 composerOpen={composerOpen}
                 onToggleComposer={() => setComposerOpen((v) => !v)}
@@ -830,9 +841,9 @@ export default function App() {
               {/* Bulk Actions Bar */}
               {selectedIds.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3.5 py-2 text-xs dark:border-indigo-900 dark:bg-indigo-950/50">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-indigo-800 dark:text-indigo-200">
-                      {selectedIds.length} selected
+                      {selectedIds.length} of {filteredPosts.length} selected
                     </span>
                     {selectedIds.length < filteredPosts.length && (
                       <button
@@ -843,6 +854,16 @@ export default function App() {
                         Select all {filteredPosts.length}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const sel = new Set(selectedIds);
+                        setSelectedIds(filteredPosts.filter((p) => !sel.has(p.id)).map((p) => p.id));
+                      }}
+                      className="text-[11px] font-medium text-slate-600 underline-offset-2 hover:underline dark:text-slate-300 cursor-pointer"
+                    >
+                      Invert
+                    </button>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Button
@@ -861,6 +882,11 @@ export default function App() {
                       <Star className="h-3 w-3" /> Star
                     </Button>
                     <Button
+                      onClick={() => batchPatchPosts(selectedIds, { starred: false })}
+                    >
+                      Unstar
+                    </Button>
+                    <Button
                       onClick={() => batchPatchPosts(selectedIds, { milestone: true })}
                     >
                       <Flag className="h-3 w-3" /> Milestone
@@ -871,6 +897,9 @@ export default function App() {
                       }
                     >
                       <Archive className="h-3 w-3" /> {showArchived ? 'Unarchive' : 'Archive'}
+                    </Button>
+                    <Button onClick={() => setExportOpen(true)}>
+                      <Download className="h-3 w-3" /> Export ({selectedIds.length})
                     </Button>
                     <Button
                       onClick={() =>
@@ -951,6 +980,16 @@ export default function App() {
                           prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
                         )
                       }
+                      onToggleSelectAll={() => {
+                        const pageIds = paginatedPosts.map((p) => p.id);
+                        const allSelected =
+                          pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
+                        if (allSelected) {
+                          setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
+                        } else {
+                          setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+                        }
+                      }}
                       onInspect={setInspectedPost}
                       onTogglePin={(p) => void patchPost(p.id, { pinned: !p.pinned })}
                       onToggleStar={(p) => void patchPost(p.id, { starred: !p.starred })}

@@ -39,7 +39,10 @@ interface StreamToolbarProps {
   selectedStatuses: StepStatus[];
   onToggleStatus: (status: StepStatus) => void;
   hasItems: boolean;
+  totalFiltered: number;
+  allFilteredSelected: boolean;
   onToggleSelectPage: () => void;
+  onToggleSelectAllFiltered: () => void;
   composerOpen: boolean;
   onToggleComposer: () => void;
   hasFilters: boolean;
@@ -71,7 +74,10 @@ export function StreamToolbar({
   selectedStatuses,
   onToggleStatus,
   hasItems,
+  totalFiltered,
+  allFilteredSelected,
   onToggleSelectPage,
+  onToggleSelectAllFiltered,
   composerOpen,
   onToggleComposer,
   hasFilters,
@@ -159,14 +165,24 @@ export function StreamToolbar({
         </Button>
 
         {hasItems && (
-          <Button
-            variant="secondary"
-            onClick={onToggleSelectPage}
-            title="Select or deselect visible page"
-          >
-            <CheckSquare className="h-3.5 w-3.5" />
-            <span className="max-md:hidden">Select</span>
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              onClick={onToggleSelectPage}
+              title="Select or deselect visible page"
+            >
+              <CheckSquare className="h-3.5 w-3.5" />
+              <span className="max-md:hidden">Page</span>
+            </Button>
+            <Button
+              variant={allFilteredSelected ? 'primary' : 'secondary'}
+              onClick={onToggleSelectAllFiltered}
+              title={`Select or deselect all ${totalFiltered} matching items`}
+            >
+              <CheckSquare className="h-3.5 w-3.5" />
+              <span>{allFilteredSelected ? 'Deselect All' : `Select All (${totalFiltered})`}</span>
+            </Button>
+          </>
         )}
 
         <Button
