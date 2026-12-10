@@ -9,6 +9,47 @@ A protocol-driven, tool-agnostic AI coding agent monitor, real-time step journal
 
 ---
 
+<p align="center">
+  <img src="docs/images/stream.png" alt="Relay — Live SSE Step Journal" width="100%" />
+</p>
+
+## Views in Action
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/stream.png">
+        <img src="docs/images/stream.png" alt="Live Step Journal (Stream)" width="420" />
+      </a>
+      <br />
+      <strong>Live Stream</strong> — Real-time SSE journal, role/status filters, and semantic token highlighting
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/runs.png">
+        <img src="docs/images/runs.png" alt="Channel Runs" width="420" />
+      </a>
+      <br />
+      <strong>Channel Runs</strong> — Per-task rollups with step counts, retries, milestones, and duration
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/velocity.png">
+        <img src="docs/images/velocity.png" alt="Agent Velocity & Cadence" width="420" />
+      </a>
+      <br />
+      <strong>Velocity &amp; Cadence</strong> — Throughput, error rates, token totals, and activity sparklines
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/prompt.png">
+        <img src="docs/images/prompt.png" alt="Start-of-Chat Prompt Generator" width="420" />
+      </a>
+      <br />
+      <strong>Start-of-Chat Prompt</strong> — Copy-paste Protocol v2 onboarding for any AI coding tool
+    </td>
+  </tr>
+</table>
+
 ## Key Features
 
 - **Protocol-Driven & Tool-Agnostic (`POST /api/posts`)**: Works with any AI coding tool (`Antigravity`, `Claude Code`, `Cursor`, `Codex`, `Windsurf`, or custom scripts) via a copy-paste **Start-of-Chat Prompt**.
