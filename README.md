@@ -127,7 +127,9 @@ Copy `.env.example` to `.env` or edit `relay.config.json`:
 | :--- | :--- | :--- | :--- |
 | `PORT` | `port` | `3045` | HTTP & UI server port |
 | `HOST` | `host` | `0.0.0.0` | Bind address |
+| `RELAY_STORAGE` | `storage` | `json` | Persistence backend (`json` \| `sqlite`) |
 | `RELAY_DATA_FILE` | `dataFile` | `data/feed.json` | JSON persistence path |
+| `RELAY_SQLITE_FILE` | `sqliteFile` | `data/feed.db` | SQLite database path (when `RELAY_STORAGE=sqlite`) |
 | `RELAY_MAX_POSTS` | `maxPosts` | `500` | Maximum retained posts |
 | `RELAY_API_KEY` | — | *(unset)* | Optional bearer/header API key |
 

@@ -87,14 +87,20 @@ const VALID_STATUSES = new Set<StepStatus>([
  */
 export function redactSecrets(input: string): string {
   return input
-    .replace(/(Bearer\s+)[A-Za-z0-9._\-+=]+/gi, '$1[REDACTED]')
-    .replace(/\bsk-[A-Za-z0-9_-]{16,}\b/g, '[REDACTED_KEY]')
-    .replace(/\b(ghp|gho|ghu|ghs|glpat)-[A-Za-z0-9_-]{12,}\b/g, '[REDACTED_TOKEN]')
+    .replace(/(Bearer\s+)[A-Za-z0-9._\-+=/]+/gi, '$1[REDACTED]')
+    .replace(/\b(?:sk-|sk_live_|sk_test_)[A-Za-z0-9_-]{12,}\b/g, '[REDACTED_KEY]')
+    .replace(/\bAKIA[0-9A-Z]{12,}\b/g, '[REDACTED_KEY]')
+    .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[REDACTED_KEY]')
+    .replace(/\bnpm_[A-Za-z0-9]{16,}\b/g, '[REDACTED_TOKEN]')
+    .replace(/\b(ghp|gho|ghu|ghs|glpat|xoxb|xoxp|xoxa|xoxr)-[A-Za-z0-9_-]{10,}\b/g, '[REDACTED_TOKEN]')
     .replace(
-      /\b(password|passwd|secret|api_key|apikey|access_token|auth_token)\s*[:=]\s*(['"]?)[^\s'"]+\2/gi,
+      /\b(password|passwd|secret|api_key|apikey|access_token|auth_token)\s*[:=]\s*(?:"[^"\n]*"|'[^'\n]*'|[^\s'"]+)/gi,
       '$1=[REDACTED]'
     )
-    .replace(/(https?:\/\/)([^:\s/@]+):([^@\s/]+)@/gi, '$1[REDACTED]:[REDACTED]@');
+    .replace(
+      /((?:https?|postgres(?:ql)?|redis|mongodb(?:\+srv)?|amqps?):\/\/)([^:\s/@]*):([^@\s/]+)@/gi,
+      '$1[REDACTED]:[REDACTED]@'
+    );
 }
 
 /** Normalizes incoming text, replaces replacement chars, redacts secrets, and caps length. */
@@ -179,6 +185,12 @@ export function createApiApp(options: ApiAppOptions = {}) {
     }
   };
   app.use(express.json({ limit: '1mb' }));
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    next();
+  });
 
   const sseClients = new Set<Response>();
   const sseHistory: Array<{ id: number; event: string; payload: string }> = [];
@@ -230,6 +242,7 @@ export function createApiApp(options: ApiAppOptions = {}) {
     const sliced = posts.slice(0, maxPosts);
     if (sqliteDb) {
       try {
+        sqliteDb.exec('BEGIN');
         sqliteDb.exec('DELETE FROM posts');
         const insert = sqliteDb.prepare(
           'INSERT OR REPLACE INTO posts (id, idempotency_key, created_at, payload) VALUES (?, ?, ?, ?)'
@@ -237,9 +250,14 @@ export function createApiApp(options: ApiAppOptions = {}) {
         for (const p of sliced) {
           insert.run(p.id, p.idempotency_key, p.created_at, JSON.stringify(p));
         }
+        sqliteDb.exec('COMMIT');
         return;
       } catch {
-        // fallback below if sqlite write fails
+        try {
+          sqliteDb.exec('ROLLBACK');
+        } catch {
+          // ignore rollback errors
+        }
       }
     }
 
@@ -263,12 +281,21 @@ export function createApiApp(options: ApiAppOptions = {}) {
     }
   }
 
+  function timingSafeEqualStrings(a: string, b: string): boolean {
+    const hashA = crypto.createHash('sha256').update(a).digest();
+    const hashB = crypto.createHash('sha256').update(b).digest();
+    return crypto.timingSafeEqual(hashA, hashB);
+  }
+
   function requireAuth(req: Request, res: Response, next: NextFunction) {
     if (!apiKey) return next();
     const header = req.headers.authorization || '';
-    const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-    if (token !== apiKey) {
-      return res.status(401).json({ error: 'Unauthorized: invalid or missing Bearer token' });
+    const bearerToken = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+    const relayKey = req.headers['x-relay-key'];
+    const headerToken = typeof relayKey === 'string' ? relayKey.trim() : '';
+    const candidate = bearerToken || headerToken;
+    if (!candidate || !timingSafeEqualStrings(candidate, apiKey)) {
+      return res.status(401).json({ error: 'Unauthorized: invalid or missing API key' });
     }
     next();
   }
@@ -279,7 +306,9 @@ export function createApiApp(options: ApiAppOptions = {}) {
     const agent = sanitizeText(input.agent || 'AI Agent').trim() || 'AI Agent';
     const channel = normalizeSlug(input.channel, 'general');
     const task_id = normalizeSlug(input.task_id, channel);
-    const role = typeof input.role === 'string' && input.role.trim() ? input.role.trim().toLowerCase() : 'coder';
+    const role = (
+      typeof input.role === 'string' && input.role.trim() ? input.role.trim().toLowerCase() : 'coder'
+    ).slice(0, 48);
     const step = Number.isFinite(Number(input.step)) ? Math.max(0, Math.floor(Number(input.step))) : 1;
     const phase: StepPhase = VALID_PHASES.has(input.phase as StepPhase)
       ? (input.phase as StepPhase)
@@ -308,10 +337,11 @@ export function createApiApp(options: ApiAppOptions = {}) {
       phase === 'meta'
         ? `${task_id}:${step}:meta:${crypto.randomUUID().slice(0, 8)}`
         : `${task_id}:${step}:${phase}`;
-    const idempotency_key =
+    const idempotency_key = (
       typeof input.idempotency_key === 'string' && input.idempotency_key.trim()
         ? input.idempotency_key.trim()
-        : defaultKey;
+        : defaultKey
+    ).slice(0, 128);
 
     const existing = posts.find((p) => p.idempotency_key === idempotency_key);
     if (existing) {
@@ -363,7 +393,7 @@ export function createApiApp(options: ApiAppOptions = {}) {
     });
   });
 
-  app.get('/api/stream', (req, res) => {
+  app.get('/api/stream', requireAuth, (req, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
@@ -396,7 +426,7 @@ export function createApiApp(options: ApiAppOptions = {}) {
     });
   });
 
-  app.get('/api/posts', (req, res) => {
+  app.get('/api/posts', requireAuth, (req, res) => {
     const { agent, channel, status, limit } = req.query;
     let filtered = posts;
 

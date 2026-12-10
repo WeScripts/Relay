@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Archive, ChevronDown, ChevronUp, Eye, Flag, Pin, Star } from 'lucide-react';
-import type { FeedPost, StepStatus, StreamDensity, StreamFontSize } from '../../types';
+import type { FeedPost, StreamDensity, StreamFontSize } from '../../types';
 import { formatRelativeTime, STATUS_META } from '../../lib/status';
 import { highlightStepText, normalizeEscapedNewlines } from '../../lib/highlight';
 import { Badge } from '../../components/ui';
@@ -56,23 +56,6 @@ const FONT_SIZE_CLASSES: Record<StreamFontSize, string> = {
   lg: 'mt-2 text-base leading-relaxed',
 };
 
-const STATUS_CARD_ACCENT: Record<StepStatus, string> = {
-  working:
-    'border-l-4 border-l-sky-500 bg-sky-50/30 dark:bg-sky-950/15 border-slate-200 dark:border-slate-800',
-  done: 'border-l-4 border-l-emerald-500 bg-emerald-50/25 dark:bg-emerald-950/15 border-slate-200 dark:border-slate-800',
-  error:
-    'border-l-4 border-l-rose-500 bg-rose-50/35 dark:bg-rose-950/20 border-rose-200/80 dark:border-rose-900/60',
-  blocked:
-    'border-l-4 border-l-amber-500 bg-amber-50/30 dark:bg-amber-950/15 border-amber-200/80 dark:border-amber-900/60',
-  waiting_user:
-    'border-l-4 border-l-violet-500 bg-violet-50/30 dark:bg-violet-950/15 border-violet-200/80 dark:border-violet-900/60',
-  skipped:
-    'border-l-4 border-l-slate-400 bg-white dark:bg-slate-900/80 border-slate-200 dark:border-slate-800',
-  canceled:
-    'border-l-4 border-l-zinc-400 bg-white/80 dark:bg-slate-900/70 border-slate-200 dark:border-slate-800 opacity-85',
-  note: 'border-l-4 border-l-indigo-500 bg-indigo-50/25 dark:bg-indigo-950/15 border-slate-200 dark:border-slate-800',
-};
-
 export function TimelineItem({
   post,
   selected,
@@ -97,7 +80,7 @@ export function TimelineItem({
   const dc = DENSITY_CLASSES[density];
   const fsClass = FONT_SIZE_CLASSES[fontSize];
   const cardSurface = colorCoded
-    ? STATUS_CARD_ACCENT[post.status] || 'bg-white dark:bg-slate-900/90 border-slate-200 dark:border-slate-800'
+    ? statusMeta.cardAccentClass
     : 'bg-white dark:bg-slate-900/90 border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700';
 
   return (
@@ -144,7 +127,7 @@ export function TimelineItem({
               {statusMeta.label}
             </Badge>
 
-            <span className="font-mono text-[11px] text-slate-400">
+            <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
               step {post.step} · {post.phase}
             </span>
 
@@ -170,7 +153,7 @@ export function TimelineItem({
             )}
 
             <span
-              className="ml-auto text-[11px] text-slate-400"
+              className="ml-auto text-[11px] tabular-nums text-slate-500 dark:text-slate-400"
               title={post.created_at}
             >
               {formatRelativeTime(post.created_at)}
@@ -185,6 +168,7 @@ export function TimelineItem({
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
               className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 cursor-pointer"
             >
               {expanded ? (
@@ -200,7 +184,7 @@ export function TimelineItem({
           )}
 
           <div className={`${dc.footer} flex flex-wrap items-center justify-between gap-2`}>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
               {post.metrics?.model && (
                 <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono dark:bg-slate-800">
                   {post.metrics.model}
@@ -219,8 +203,9 @@ export function TimelineItem({
                 type="button"
                 onClick={() => onTogglePin(post)}
                 title={post.pinned ? 'Unpin' : 'Pin'}
+                aria-label={post.pinned ? 'Unpin post' : 'Pin post'}
                 className={`rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer ${
-                  post.pinned ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'
+                  post.pinned ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 <Pin className="h-3.5 w-3.5" />
@@ -229,8 +214,9 @@ export function TimelineItem({
                 type="button"
                 onClick={() => onToggleStar(post)}
                 title={post.starred ? 'Unstar' : 'Star'}
+                aria-label={post.starred ? 'Unstar post' : 'Star post'}
                 className={`rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer ${
-                  post.starred ? 'text-amber-500' : 'text-slate-400'
+                  post.starred ? 'text-amber-500' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 <Star className="h-3.5 w-3.5" />
@@ -239,8 +225,9 @@ export function TimelineItem({
                 type="button"
                 onClick={() => onToggleMilestone(post)}
                 title={post.milestone ? 'Remove milestone flag' : 'Mark as milestone'}
+                aria-label={post.milestone ? 'Remove milestone flag' : 'Mark as milestone'}
                 className={`rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer ${
-                  post.milestone ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'
+                  post.milestone ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 <Flag className="h-3.5 w-3.5" />
@@ -249,7 +236,8 @@ export function TimelineItem({
                 type="button"
                 onClick={() => onToggleArchive(post)}
                 title={post.archived ? 'Unarchive' : 'Archive'}
-                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label={post.archived ? 'Unarchive post' : 'Archive post'}
+                className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <Archive className="h-3.5 w-3.5" />
               </button>
@@ -257,7 +245,8 @@ export function TimelineItem({
                 type="button"
                 onClick={() => onInspect(post)}
                 title="Inspect JSON & details"
-                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Inspect JSON and details"
+                className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <Eye className="h-3.5 w-3.5" />
               </button>

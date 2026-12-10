@@ -35,6 +35,7 @@ export function useFeedStream() {
   const autoRefreshRef = useRef(autoRefresh);
   autoRefreshRef.current = autoRefresh;
   const queuedPostsRef = useRef<FeedPost[]>([]);
+  const loadRef = useRef<() => Promise<void>>(async () => {});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -60,6 +61,10 @@ export function useFeedStream() {
   }, []);
 
   useEffect(() => {
+    loadRef.current = load;
+  }, [load]);
+
+  useEffect(() => {
     void load();
   }, [load]);
 
@@ -73,7 +78,7 @@ export function useFeedStream() {
       setOffline(false);
       if (hadError) {
         hadError = false;
-        void load();
+        void loadRef.current();
       }
     };
 
@@ -132,7 +137,6 @@ export function useFeedStream() {
 
     return () => {
       es.close();
-      setConnected(false);
     };
   }, []);
 

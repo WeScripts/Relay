@@ -32,7 +32,7 @@ export function CompactVelocityStrip({
                 </span>
                 <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                 {stat.totalPosts} steps · {stat.stepsPerMinute}/m
               </div>
             </div>

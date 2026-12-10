@@ -19,11 +19,13 @@ export function PostComposer({ agents, channels, onSubmit }: PostComposerProps) 
   const [milestone, setMilestone] = useState(false);
   const [text, setText] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!text.trim() || submitting) return;
     setSubmitting(true);
+    setError(null);
     try {
       await onSubmit({
         agent: agent.trim() || 'Relay User',
@@ -36,6 +38,8 @@ export function PostComposer({ agents, channels, onSubmit }: PostComposerProps) 
       });
       setText('');
       setMilestone(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to post update.');
     } finally {
       setSubmitting(false);
     }
@@ -109,6 +113,15 @@ export function PostComposer({ agents, channels, onSubmit }: PostComposerProps) 
           placeholder="Post a manual step update, note, or milestone..."
           className="w-full rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
         />
+
+        {error && (
+          <div
+            role="alert"
+            className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
+          >
+            {error}
+          </div>
+        )}
 
         <div className="flex items-center justify-between">
           <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">

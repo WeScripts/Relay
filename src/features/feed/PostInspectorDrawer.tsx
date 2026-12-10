@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Trash2 } from 'lucide-react';
 import type { FeedPost } from '../../types';
 import { Button, Drawer } from '../../components/ui';
@@ -14,15 +14,27 @@ export function PostInspectorDrawer({
   onDelete: (id: string) => Promise<void>;
 }) {
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   if (!post) return null;
 
   const json = JSON.stringify(post, null, 2);
 
   async function copyJson() {
-    await navigator.clipboard.writeText(json);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await navigator.clipboard.writeText(json);
+      setCopied(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // ignore clipboard errors
+    }
   }
 
   return (
