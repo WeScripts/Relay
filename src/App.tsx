@@ -4,7 +4,6 @@ import {
   Archive,
   CheckSquare,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   Command,
   Download,
@@ -49,6 +48,7 @@ import {
 } from './lib/export';
 import { Button, CommandPalette, type CommandItem } from './components/ui';
 import { TimelineItem } from './features/feed/TimelineItem';
+import { PaginationBar } from './features/feed/PaginationBar';
 import { PostComposer } from './features/feed/PostComposer';
 import { PostInspectorDrawer } from './features/feed/PostInspectorDrawer';
 import { CompactVelocityStrip } from './features/velocity/CompactVelocityStrip';
@@ -1159,6 +1159,16 @@ export default function App() {
                 </div>
               ) : (
                 <>
+                  {/* Top Pagination Bar */}
+                  <PaginationBar
+                    page={safePage}
+                    totalPages={totalPages}
+                    pageSize={pageSize}
+                    totalItems={filteredPosts.length}
+                    onPageChange={setPage}
+                    onPageSizeChange={setPageSize}
+                  />
+
                   <div className={DENSITY_LIST_GAP[density]}>
                     {paginatedPosts.map((post, index) => (
                       <TimelineItem
@@ -1189,60 +1199,15 @@ export default function App() {
                     ))}
                   </div>
 
-                  {/* Pagination Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-300">
-                    <div className="flex items-center gap-2">
-                      <span>
-                        Showing{' '}
-                        <strong className="font-semibold text-slate-900 dark:text-slate-100">
-                          {pageSize === 0 ? 1 : (safePage - 1) * pageSize + 1}
-                        </strong>
-                        –
-                        <strong className="font-semibold text-slate-900 dark:text-slate-100">
-                          {pageSize === 0
-                            ? filteredPosts.length
-                            : Math.min(safePage * pageSize, filteredPosts.length)}
-                        </strong>{' '}
-                        of{' '}
-                        <strong className="font-semibold text-slate-900 dark:text-slate-100">
-                          {filteredPosts.length}
-                        </strong>
-                      </span>
-                      <select
-                        aria-label="Items per page"
-                        value={pageSize}
-                        onChange={(e) => setPageSize(Number(e.target.value))}
-                        className="h-7 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
-                      >
-                        <option value={20}>20 / page</option>
-                        <option value={50}>50 / page</option>
-                        <option value={100}>100 / page</option>
-                        <option value={0}>All</option>
-                      </select>
-                    </div>
-
-                    {pageSize !== 0 && totalPages > 1 && (
-                      <div className="flex items-center gap-1.5">
-                        <Button
-                          disabled={safePage <= 1}
-                          onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        >
-                          <ChevronLeft className="h-3.5 w-3.5" />
-                          Prev
-                        </Button>
-                        <span className="px-2 font-mono text-[11px] tabular-nums">
-                          {safePage} / {totalPages}
-                        </span>
-                        <Button
-                          disabled={safePage >= totalPages}
-                          onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                        >
-                          Next
-                          <ChevronRight className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    )}
-                  </div>
+                  {/* Bottom Pagination Bar */}
+                  <PaginationBar
+                    page={safePage}
+                    totalPages={totalPages}
+                    pageSize={pageSize}
+                    totalItems={filteredPosts.length}
+                    onPageChange={setPage}
+                    onPageSizeChange={setPageSize}
+                  />
                 </>
               )}
             </div>
