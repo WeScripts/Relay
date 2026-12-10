@@ -107,6 +107,12 @@ Pair **Relay** with **[Relay-MCP](https://github.com/WeScripts/Relay-MCP)** so A
 
 See **[docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md)** for the full step-by-step setup, tool-to-UI mapping, and multi-agent configuration guide.
 
+## Companion Open-Source Tools
+
+- **[Relay-MCP](https://github.com/WeScripts/Relay-MCP)** — Native Model Context Protocol (`stdio`) server bridge for emitting Protocol v2 steps without shell `curl`.
+- **[Checkpoint](https://github.com/WeScripts/Checkpoint)** — Two-way human-in-the-loop approval and gate inbox for AI coding agents.
+- **[TokenLedger](https://github.com/WeScripts/TokenLedger)** — Local transparent LLM cost, context-window, and `$/hour` burn-rate proxy with optional Relay auto-reporting.
+
 ## Usage Scenarios
 
 | Scenario | How Relay Handles It |
