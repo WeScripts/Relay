@@ -142,7 +142,7 @@ Copy `.env.example` to `.env` or edit `relay.config.json`:
 | `npm start` | Run production server (`node server.ts`) |
 | `npm run lint` | Run TypeScript type-checking (`tsc --noEmit`) |
 | `npm test` | Run Vitest unit & API integration tests |
-| `npm run simulate` | Seed 15 multi-agent Protocol v2 demo events into `localhost:3045` |
+| `npm run simulate` | Seed 20 diverse multi-agent Protocol v2 demo events into `localhost:3045` |
 
 ## Project Structure
 
@@ -153,18 +153,21 @@ Relay/
 ├── scripts/
 │   └── simulate-feed.ts     # Multi-agent Protocol v2 demo stream seeder
 ├── src/
-│   ├── components/ui/       # Reusable UI primitives (Button, Card, Modal, Drawer, etc.)
+│   ├── components/
+│   │   ├── ui/              # Reusable UI primitives (Button, Card, Modal, Drawer, etc.)
+│   │   └── ErrorBoundary.tsx# Root & lazy-view error boundary with reset fallback
 │   ├── features/
 │   │   ├── api-guide/       # Interactive API reference & scenario tester
-│   │   ├── auth/            # Bearer token modal
+│   │   ├── auth/            # Bearer / x-relay-key token modal
 │   │   ├── export/          # Snapshot (JSON/NDJSON/CSV/MD/ZIP) & live feed URLs
-│   │   ├── feed/            # TimelineItem, StreamTable, PaginationBar, Composer, Inspector
+│   │   ├── feed/            # TimelineItem, StreamTable, StreamToolbar, PaginationBar, Composer, Inspector
 │   │   ├── prompt/          # Start-of-Chat Prompt generator with AI scenario presets
 │   │   ├── runs/            # Channel Runs rollups
 │   │   ├── settings/        # Display & Stream Settings modal
+│   │   ├── sidebar/         # WorkspaceSidebar (accordion & mobile slide-over drawer)
 │   │   └── velocity/        # Agent Velocity dashboard & compact strip
-│   ├── hooks/               # SSE stream & feed state hook (useFeedStream)
-│   ├── lib/                 # Analytics, export, semantic highlighting, status helpers
+│   ├── hooks/               # SSE stream & reconnect resync hook (useFeedStream)
+│   ├── lib/                 # Analytics, export, semantic highlighting, status, URL filters
 │   └── types.ts             # Shared Protocol v2 & UI TypeScript types
 ├── server.ts                # Express API, SSE broadcaster, secret redaction, persistence
 ├── server.test.ts           # Supertest API integration tests
