@@ -82,9 +82,9 @@ export function DisplaySettingsModal({
       <div className="space-y-4">
         {/* Theme */}
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Appearance
-          </label>
+          </div>
           <div className="grid grid-cols-3 gap-2">
             {(
               [
@@ -116,9 +116,9 @@ export function DisplaySettingsModal({
         {/* Stream View & Font Size */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Stream Layout
-            </label>
+            </div>
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
@@ -147,9 +147,9 @@ export function DisplaySettingsModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Stream Font Size
-            </label>
+            </div>
             <div className="grid grid-cols-4 gap-1.5">
               {FONT_SIZE_OPTIONS.map((opt) => {
                 const active = fontSize === opt.value;
@@ -177,9 +177,9 @@ export function DisplaySettingsModal({
         {/* Page Width */}
         <div>
           <div className="mb-1.5 flex items-center justify-between">
-            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Page Display Width
-            </label>
+            </div>
             <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
               <Maximize2 className="h-3 w-3" />
               {pageWidth === 'custom' ? `${customWidthPx}px` : pageWidth}
@@ -235,9 +235,9 @@ export function DisplaySettingsModal({
 
         {/* Stream Density */}
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Stream Density
-          </label>
+          </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {DENSITY_OPTIONS.map((opt) => {
               const active = density === opt.value;

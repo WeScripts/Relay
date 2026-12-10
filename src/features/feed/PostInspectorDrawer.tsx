@@ -14,6 +14,7 @@ export function PostInspectorDrawer({
   onDelete: (id: string) => Promise<void>;
 }) {
   const [copied, setCopied] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -47,9 +48,17 @@ export function PostInspectorDrawer({
           </Button>
           <Button
             variant="danger"
+            disabled={deleting}
             onClick={async () => {
-              await onDelete(post.id);
-              onClose();
+              try {
+                setDeleting(true);
+                await onDelete(post.id);
+                onClose();
+              } catch {
+                /* handled by parent */
+              } finally {
+                setDeleting(false);
+              }
             }}
           >
             <Trash2 className="h-3.5 w-3.5" />

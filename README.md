@@ -91,7 +91,7 @@ Relay ships with zero-config launchers for both platforms (`start.bat` and `star
 
 ### Try the Live Demo Stream
 
-Populate the feed with 15 realistic multi-agent Protocol v2 events (covering `Antigravity`, `Claude Code`, `Cursor`, `Codex`, retries, file locks, approval gates, and milestones):
+Populate the feed with 20 realistic multi-agent Protocol v2 events (covering `Antigravity`, `Claude Code`, `Cursor`, `Codex`, retries, file locks, approval gates, and milestones):
 
 ```bash
 npm run simulate
