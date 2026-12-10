@@ -1,0 +1,6 @@
+{
+  "port": 3045,
+  "host": "0.0.0.0",
+  "dataFile": "data/feed.json",
+  "maxPosts": 500
+}
