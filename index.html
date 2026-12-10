@@ -7,10 +7,16 @@
     <script>
       (function () {
         try {
-          if (localStorage.getItem('relay_theme') === 'dark') {
+          var t = localStorage.getItem('relay_theme');
+          var isDark = t === 'light' ? false : t === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : true;
+          if (isDark) {
             document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
           }
-        } catch (e) {}
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
       })();
     </script>
   </head>

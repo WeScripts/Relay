@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Archive, ChevronDown, ChevronUp, Eye, Flag, Pin, Star } from 'lucide-react';
-import type { FeedPost } from '../../types';
+import type { FeedPost, StreamDensity } from '../../types';
 import { formatRelativeTime, STATUS_META } from '../../lib/status';
-import { highlightStepText } from '../../lib/highlight';
+import { highlightStepText, normalizeEscapedNewlines } from '../../lib/highlight';
 import { Badge } from '../../components/ui';
 import { AgentAvatar } from './AgentAvatar';
 
@@ -10,6 +10,7 @@ interface TimelineItemProps {
   post: FeedPost;
   selected: boolean;
   focused: boolean;
+  density?: StreamDensity;
   onToggleSelect: (id: string) => void;
   onInspect: (post: FeedPost) => void;
   onTogglePin: (post: FeedPost) => void;
@@ -19,10 +20,41 @@ interface TimelineItemProps {
   onFilterChannel: (channel: string) => void;
 }
 
+const DENSITY_CLASSES: Record<
+  StreamDensity,
+  { card: string; row: string; body: string; footer: string }
+> = {
+  tight: {
+    card: 'rounded-lg p-2',
+    row: 'gap-2',
+    body: 'mt-1 text-[12.5px] leading-snug',
+    footer: 'mt-1',
+  },
+  cozy: {
+    card: 'rounded-xl p-2.5',
+    row: 'gap-2.5',
+    body: 'mt-1 text-[13px] leading-normal',
+    footer: 'mt-1.5',
+  },
+  normal: {
+    card: 'rounded-xl p-3.5',
+    row: 'gap-3',
+    body: 'mt-1.5 text-[13px] leading-relaxed',
+    footer: 'mt-2',
+  },
+  relaxed: {
+    card: 'rounded-xl p-4.5',
+    row: 'gap-3.5',
+    body: 'mt-2 text-sm leading-relaxed',
+    footer: 'mt-2.5',
+  },
+};
+
 export function TimelineItem({
   post,
   selected,
   focused,
+  density = 'normal',
   onToggleSelect,
   onInspect,
   onTogglePin,
@@ -33,12 +65,14 @@ export function TimelineItem({
 }: TimelineItemProps) {
   const [expanded, setExpanded] = useState(false);
   const statusMeta = STATUS_META[post.status] || STATUS_META.note;
-  const isLong = post.text.length > 360 || post.text.split('\n').length > 6;
-  const displayText = isLong && !expanded ? `${post.text.slice(0, 340)}…` : post.text;
+  const normalizedText = normalizeEscapedNewlines(post.text);
+  const isLong = normalizedText.length > 360 || normalizedText.split('\n').length > 6;
+  const displayText = isLong && !expanded ? `${normalizedText.slice(0, 340)}…` : normalizedText;
+  const dc = DENSITY_CLASSES[density];
 
   return (
     <article
-      className={`group rounded-xl border bg-white p-3.5 transition-colors dark:bg-slate-900/90 ${
+      className={`group border bg-white transition-colors dark:bg-slate-900/90 ${dc.card} ${
         focused
           ? 'border-indigo-400 ring-2 ring-indigo-500/20 dark:border-indigo-500'
           : post.milestone
@@ -46,7 +80,7 @@ export function TimelineItem({
             : 'border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
       }`}
     >
-      <div className="flex items-start gap-3">
+      <div className={`flex items-start ${dc.row}`}>
         <input
           type="checkbox"
           checked={selected}
@@ -106,7 +140,7 @@ export function TimelineItem({
             </span>
           </div>
 
-          <div className="mt-1.5 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-700 dark:text-slate-200">
+          <div className={`whitespace-pre-wrap text-slate-700 dark:text-slate-200 ${dc.body}`}>
             {highlightStepText(displayText)}
           </div>
 
@@ -128,7 +162,7 @@ export function TimelineItem({
             </button>
           )}
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <div className={`${dc.footer} flex flex-wrap items-center justify-between gap-2`}>
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
               {post.metrics?.model && (
                 <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono dark:bg-slate-800">

@@ -16,13 +16,24 @@ import {
   Play,
   Radio,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Sun,
   Terminal,
   Trash2,
   X,
 } from 'lucide-react';
-import type { FeedPost, RelayTab, StepStatus, TimeWindow } from './types';
+import type {
+  FeedPost,
+  PageWidthMode,
+  RelayTab,
+  StepStatus,
+  StreamDensity,
+  ThemeMode,
+  TimeWindow,
+} from './types';
+import { STATUS_META } from './lib/status';
+import { DisplaySettingsModal } from './features/settings/DisplaySettingsModal';
 import { useFeedStream } from './hooks/useFeedStream';
 import { computeAgentVelocity, computeChannelRuns, filterPostsByWindow } from './lib/analytics';
 import {
@@ -54,6 +65,69 @@ const ApiGuidePanel = lazy(() =>
   import('./features/api-guide/ApiGuidePanel').then((m) => ({ default: m.ApiGuidePanel }))
 );
 
+const THEME_KEY = 'relay_theme';
+const WIDTH_KEY = 'relay_page_width_v1';
+const CUSTOM_WIDTH_KEY = 'relay_custom_width_px_v1';
+const DENSITY_KEY = 'relay_density_v1';
+const VELOCITY_STRIP_KEY = 'relay_velocity_strip_v1';
+
+const WIDTH_CONTAINER_CLASS: Record<PageWidthMode, string> = {
+  standard: 'mx-auto w-full max-w-7xl',
+  wide: 'mx-auto w-full max-w-[1600px]',
+  full: 'w-full max-w-full',
+  unlimited: 'w-full max-w-none',
+  custom: 'mx-auto w-full',
+};
+
+const DENSITY_LIST_GAP: Record<StreamDensity, string> = {
+  tight: 'space-y-1.5',
+  cozy: 'space-y-2',
+  normal: 'space-y-2.5',
+  relaxed: 'space-y-3.5',
+};
+
+function readStoredThemeMode(): ThemeMode {
+  try {
+    const v = localStorage.getItem(THEME_KEY);
+    if (v === 'light' || v === 'dark' || v === 'system') return v;
+  } catch {
+    // ignore
+  }
+  return 'dark';
+}
+
+function readStoredPageWidth(): PageWidthMode {
+  try {
+    const v = localStorage.getItem(WIDTH_KEY);
+    if (v === 'standard' || v === 'wide' || v === 'full' || v === 'unlimited' || v === 'custom') {
+      return v;
+    }
+  } catch {
+    // ignore
+  }
+  return 'wide';
+}
+
+function readStoredCustomWidthPx(): number {
+  try {
+    const raw = Number(localStorage.getItem(CUSTOM_WIDTH_KEY));
+    if (Number.isFinite(raw) && raw >= 640 && raw <= 3840) return raw;
+  } catch {
+    // ignore
+  }
+  return 1440;
+}
+
+function readStoredDensity(): StreamDensity {
+  try {
+    const v = localStorage.getItem(DENSITY_KEY);
+    if (v === 'tight' || v === 'cozy' || v === 'normal' || v === 'relaxed') return v;
+  } catch {
+    // ignore
+  }
+  return 'normal';
+}
+
 function parseTabFromHash(): RelayTab {
   if (typeof window === 'undefined') return 'stream';
   const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0];
@@ -81,9 +155,21 @@ export default function App() {
   } = useFeedStream();
 
   const [tab, setTab] = useState<RelayTab>(parseTabFromHash);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(readStoredThemeMode);
   const [dark, setDark] = useState(() =>
-    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+    typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : true
   );
+  const [pageWidth, setPageWidth] = useState<PageWidthMode>(readStoredPageWidth);
+  const [customWidthPx, setCustomWidthPx] = useState<number>(readStoredCustomWidthPx);
+  const [density, setDensity] = useState<StreamDensity>(readStoredDensity);
+  const [showVelocityStrip, setShowVelocityStrip] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(VELOCITY_STRIP_KEY) !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [composerOpen, setComposerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -112,17 +198,49 @@ export default function App() {
     window.location.hash = `#/${next}`;
   };
 
+  useEffect(() => {
+    const applyTheme = () => {
+      const isDark =
+        themeMode === 'dark' ||
+        (themeMode === 'system' &&
+          typeof window !== 'undefined' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', isDark);
+      setDark(isDark);
+    };
+    applyTheme();
+    try {
+      localStorage.setItem(THEME_KEY, themeMode);
+    } catch {
+      // ignore
+    }
+    if (themeMode !== 'system' || typeof window === 'undefined') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', applyTheme);
+    return () => mq.removeEventListener('change', applyTheme);
+  }, [themeMode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WIDTH_KEY, pageWidth);
+      localStorage.setItem(CUSTOM_WIDTH_KEY, String(customWidthPx));
+      localStorage.setItem(DENSITY_KEY, density);
+      localStorage.setItem(VELOCITY_STRIP_KEY, String(showVelocityStrip));
+    } catch {
+      // ignore
+    }
+  }, [pageWidth, customWidthPx, density, showVelocityStrip]);
+
   const toggleTheme = () => {
-    setDark((prev) => {
-      const next = !prev;
-      document.documentElement.classList.toggle('dark', next);
-      try {
-        localStorage.setItem('relay_theme', next ? 'dark' : 'light');
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    setThemeMode((prev) => (prev === 'light' ? 'dark' : 'light'));
+  };
+
+  const resetDisplayDefaults = () => {
+    setThemeMode('dark');
+    setPageWidth('wide');
+    setCustomWidthPx(1440);
+    setDensity('normal');
+    setShowVelocityStrip(true);
   };
 
   const uniqueAgents = useMemo(
@@ -131,6 +249,10 @@ export default function App() {
   );
   const uniqueChannels = useMemo(
     () => Array.from(new Set(posts.map((p) => p.channel))).sort(),
+    [posts]
+  );
+  const uniqueStatuses = useMemo(
+    () => Array.from(new Set(posts.map((p) => p.status))),
     [posts]
   );
 
@@ -378,14 +500,22 @@ export default function App() {
               <span className="max-lg:hidden">Cmd+K</span>
             </Button>
 
-            <Button onClick={toggleTheme} title="Toggle theme">
+            <Button onClick={() => setSettingsOpen(true)} title="Display & Stream Settings">
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span className="max-lg:hidden">Display</span>
+            </Button>
+
+            <Button onClick={toggleTheme} title="Toggle theme (Dark / Light)">
               {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </Button>
           </div>
         </div>
       </header>
 
-      <div className="flex w-full">
+      <div
+        className={`flex ${WIDTH_CONTAINER_CLASS[pageWidth]}`}
+        style={pageWidth === 'custom' ? { maxWidth: `${customWidthPx}px` } : undefined}
+      >
         {/* Sidebar */}
         {sidebarOpen && (
           <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white/70 p-4 md:block dark:border-slate-800 dark:bg-slate-900/50">
@@ -454,6 +584,40 @@ export default function App() {
                 </div>
               </div>
 
+              {uniqueStatuses.length > 0 && (
+                <div>
+                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Statuses ({uniqueStatuses.length})
+                  </div>
+                  <div className="space-y-1">
+                    {uniqueStatuses.map((st) => {
+                      const active = selectedStatuses.includes(st);
+                      const meta = STATUS_META[st] || STATUS_META.note;
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => toggleFilter(selectedStatuses, st, setSelectedStatuses)}
+                          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
+                            active
+                              ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                              : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 truncate">
+                            <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
+                            {meta.label}
+                          </span>
+                          <span className="text-[11px] text-slate-400">
+                            {posts.filter((p) => p.status === st).length}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
                 <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
                   <input
@@ -485,13 +649,19 @@ export default function App() {
         )}
 
         {/* Main Content */}
-        <main className="min-w-0 flex-1 p-4 sm:p-5">
+        <main
+          className={`min-w-0 flex-1 ${
+            pageWidth === 'unlimited' ? 'p-2 sm:p-3' : density === 'tight' ? 'p-3 sm:p-4' : 'p-4 sm:p-5'
+          }`}
+        >
           {tab === 'stream' && (
-            <div className="space-y-4">
-              <CompactVelocityStrip
-                stats={velocityStats}
-                onSelectAgent={(agent) => toggleFilter(selectedAgents, agent, setSelectedAgents)}
-              />
+            <div className={density === 'tight' ? 'space-y-2.5' : 'space-y-4'}>
+              {showVelocityStrip && (
+                <CompactVelocityStrip
+                  stats={velocityStats}
+                  onSelectAgent={(agent) => toggleFilter(selectedAgents, agent, setSelectedAgents)}
+                />
+              )}
 
               {/* Stream Toolbar */}
               <div className="flex flex-wrap items-center gap-2">
@@ -623,13 +793,14 @@ export default function App() {
                   </div>
                 </div>
               ) : (
-                <div className="space-y-2.5">
+                <div className={DENSITY_LIST_GAP[density]}>
                   {filteredPosts.map((post, index) => (
                     <TimelineItem
                       key={post.id}
                       post={post}
                       selected={selectedIds.includes(post.id)}
                       focused={index === focusedIndex}
+                      density={density}
                       onToggleSelect={(id) =>
                         setSelectedIds((prev) =>
                           prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
@@ -687,6 +858,22 @@ export default function App() {
         open={authRequired}
         onClose={() => setAuthRequired(false)}
         onSaved={() => void reload()}
+      />
+
+      <DisplaySettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        themeMode={themeMode}
+        onChangeThemeMode={setThemeMode}
+        pageWidth={pageWidth}
+        onChangePageWidth={setPageWidth}
+        customWidthPx={customWidthPx}
+        onChangeCustomWidthPx={setCustomWidthPx}
+        density={density}
+        onChangeDensity={setDensity}
+        showVelocityStrip={showVelocityStrip}
+        onChangeShowVelocityStrip={setShowVelocityStrip}
+        onResetDefaults={resetDisplayDefaults}
       />
     </div>
   );

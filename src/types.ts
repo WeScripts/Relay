@@ -118,3 +118,12 @@ export interface SavedView {
   timeWindow: TimeWindow;
   search: string;
 }
+
+/** Theme preference persisted in `localStorage`. */
+export type ThemeMode = 'dark' | 'light' | 'system';
+
+/** Page container width mode for the Relay workspace. */
+export type PageWidthMode = 'standard' | 'wide' | 'full' | 'unlimited' | 'custom';
+
+/** Vertical density mode for the live step stream. */
+export type StreamDensity = 'tight' | 'cozy' | 'normal' | 'relaxed';

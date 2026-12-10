@@ -53,7 +53,8 @@ A protocol-driven, tool-agnostic AI coding agent monitor, real-time step journal
 ## Key Features
 
 - **Protocol-Driven & Tool-Agnostic (`POST /api/posts`)**: Works with any AI coding tool (`Antigravity`, `Claude Code`, `Cursor`, `Codex`, `Windsurf`, or custom scripts) via a copy-paste **Start-of-Chat Prompt**.
-- **Live SSE Step Journal**: Real-time stream (`GET /api/stream`) with an **Auto-refresh: Live / Paused** toggle, semantic token highlighting (`[Role]`, file paths, `/api/...` routes, HTTP codes, status keywords), and collapsible long updates.
+- **Customizable Display & Density**: Dark mode by default (plus Light & System), 5 page width modes (`Standard`, `Wide`, `Full Width`, `Full No-Limit`, and `Custom px`), and 4 stream densities (`Tight`, `Cozy`, `Normal`, `Relaxed`).
+- **Live SSE Step Journal**: Real-time stream (`GET /api/stream`) with an **Auto-refresh: Live / Paused** toggle, first-glance semantic token highlighting (`[Role]` pills, outcome/risk/gate keywords, file paths, `/api/...` routes, short git SHAs, HTTP codes), and collapsible long updates.
 - **Multi-Agent & Channel Tracking**: Isolate concurrent AI sessions by `agent` and `#channel`, inspect task rollups in **Runs**, and compare throughput/error rates in **Velocity**.
 - **Built-in Secret Redaction**: Automatically scrubs `Bearer` tokens, API keys, and basic-auth credentials before persisting or broadcasting updates.
 - **Offline-Resilient**: Automatically caches and queues updates in `localStorage` when the local server stops or when deployed statically.
