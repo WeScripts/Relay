@@ -78,6 +78,16 @@ function writePendingSyncIds(ids: string[]) {
   }
 }
 
+function normalizeOfflineSlug(value: string | undefined, fallback: string): string {
+  if (!value) return fallback;
+  const cleaned = value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return cleaned || fallback;
+}
+
 function authHeaders(): Record<string, string> {
   const token = getStoredApiToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -122,12 +132,13 @@ export async function createPost(
   } catch (err) {
     if (err instanceof UnauthorizedError) throw err;
     const now = new Date().toISOString();
+    const channel = normalizeOfflineSlug(input.channel, 'general');
     const localPost: FeedPost = {
       id: `local-${crypto.randomUUID()}`,
       schema: input.schema ?? 1,
-      task_id: input.task_id || input.channel || 'general',
+      task_id: normalizeOfflineSlug(input.task_id, channel),
       agent: input.agent || 'Relay User',
-      channel: input.channel || 'general',
+      channel,
       role: input.role || 'coder',
       step: input.step ?? 1,
       phase: input.phase ?? 'finish',

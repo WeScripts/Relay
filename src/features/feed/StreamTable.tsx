@@ -1,5 +1,5 @@
 import { Archive, Eye, Flag, Pin, Star } from 'lucide-react';
-import type { FeedPost, StepStatus, StreamDensity, StreamFontSize } from '../../types';
+import type { FeedPost, StreamDensity, StreamFontSize } from '../../types';
 import { formatRelativeTime, STATUS_META } from '../../lib/status';
 import { highlightStepText, normalizeEscapedNewlines } from '../../lib/highlight';
 import { Badge } from '../../components/ui';
@@ -21,17 +21,6 @@ interface StreamTableProps {
   onFilterAgent: (agent: string) => void;
   onFilterChannel: (channel: string) => void;
 }
-
-const ROW_ACCENT: Record<StepStatus, string> = {
-  working: 'border-l-4 border-l-sky-500 bg-sky-50/20 dark:bg-sky-950/15',
-  done: 'border-l-4 border-l-emerald-500 bg-emerald-50/15 dark:bg-emerald-950/10',
-  error: 'border-l-4 border-l-rose-500 bg-rose-50/30 dark:bg-rose-950/20',
-  blocked: 'border-l-4 border-l-amber-500 bg-amber-50/25 dark:bg-amber-950/15',
-  waiting_user: 'border-l-4 border-l-violet-500 bg-violet-50/25 dark:bg-violet-950/15',
-  skipped: 'border-l-4 border-l-slate-400',
-  canceled: 'border-l-4 border-l-zinc-400 opacity-80',
-  note: 'border-l-4 border-l-indigo-500 bg-indigo-50/20 dark:bg-indigo-950/15',
-};
 
 const CELL_PADDING: Record<StreamDensity, string> = {
   tight: 'px-2.5 py-1.5',
@@ -102,7 +91,7 @@ export function StreamTable({
             const statusMeta = STATUS_META[post.status] || STATUS_META.note;
             const selected = selectedIds.includes(post.id);
             const focused = index === focusedIndex;
-            const accent = colorCoded ? ROW_ACCENT[post.status] || '' : '';
+            const accent = colorCoded ? statusMeta.rowAccentClass : '';
             const text = normalizeEscapedNewlines(post.text);
 
             return (
@@ -147,7 +136,7 @@ export function StreamTable({
                       <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`} />
                       {statusMeta.label}
                     </Badge>
-                    <span className="font-mono text-[11px] text-slate-400">
+                    <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                       step {post.step} · {post.phase}
                     </span>
                   </div>
@@ -160,7 +149,7 @@ export function StreamTable({
                 </td>
 
                 <td
-                  className={`${cp} align-top whitespace-nowrap text-right text-[11px] text-slate-400`}
+                  className={`${cp} align-top whitespace-nowrap text-right text-[11px] tabular-nums text-slate-500 dark:text-slate-400`}
                   title={post.created_at}
                 >
                   {formatRelativeTime(post.created_at)}
@@ -172,8 +161,9 @@ export function StreamTable({
                       type="button"
                       onClick={() => onTogglePin(post)}
                       title={post.pinned ? 'Unpin' : 'Pin'}
+                      aria-label={post.pinned ? 'Unpin post' : 'Pin post'}
                       className={`rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer ${
-                        post.pinned ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'
+                        post.pinned ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       <Pin className="h-3.5 w-3.5" />
@@ -182,8 +172,9 @@ export function StreamTable({
                       type="button"
                       onClick={() => onToggleStar(post)}
                       title={post.starred ? 'Unstar' : 'Star'}
+                      aria-label={post.starred ? 'Unstar post' : 'Star post'}
                       className={`rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer ${
-                        post.starred ? 'text-amber-500' : 'text-slate-400'
+                        post.starred ? 'text-amber-500' : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       <Star className="h-3.5 w-3.5" />
@@ -192,8 +183,9 @@ export function StreamTable({
                       type="button"
                       onClick={() => onToggleMilestone(post)}
                       title={post.milestone ? 'Remove milestone flag' : 'Mark as milestone'}
+                      aria-label={post.milestone ? 'Remove milestone flag' : 'Mark as milestone'}
                       className={`rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer ${
-                        post.milestone ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'
+                        post.milestone ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       <Flag className="h-3.5 w-3.5" />
@@ -202,7 +194,8 @@ export function StreamTable({
                       type="button"
                       onClick={() => onToggleArchive(post)}
                       title={post.archived ? 'Unarchive' : 'Archive'}
-                      className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 cursor-pointer"
+                      aria-label={post.archived ? 'Unarchive post' : 'Archive post'}
+                      className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
                     >
                       <Archive className="h-3.5 w-3.5" />
                     </button>
@@ -210,7 +203,8 @@ export function StreamTable({
                       type="button"
                       onClick={() => onInspect(post)}
                       title="Inspect JSON & details"
-                      className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 cursor-pointer"
+                      aria-label="Inspect JSON and details"
+                      className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
                     >
                       <Eye className="h-3.5 w-3.5" />
                     </button>

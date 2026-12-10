@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Button, Card } from '../../components/ui';
 
@@ -16,6 +16,13 @@ export function StartOfChatPromptPanel() {
   const [includeAuth, setIncludeAuth] = useState(false);
   const [includeGetFallback, setIncludeGetFallback] = useState(true);
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const effectiveAgent = agent === 'Custom' ? customAgent.trim() || 'AI Agent' : agent;
   const cleanChannel = channel.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '-') || 'general';
@@ -81,9 +88,14 @@ Body:
   }, [cleanChannel, effectiveAgent, endpoint, includeAuth, includeGetFallback, scenario, verbosity]);
 
   async function copyPrompt() {
-    await navigator.clipboard.writeText(promptText);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    try {
+      await navigator.clipboard.writeText(promptText);
+      setCopied(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
   }
 
   return (

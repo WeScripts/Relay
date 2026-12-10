@@ -50,7 +50,17 @@ export function AgentVelocityDashboard({ stats }: { stats: AgentVelocityStat[] }
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
                   <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                  <Tooltip />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                      borderColor: 'rgba(148, 163, 184, 0.25)',
+                      borderRadius: '0.5rem',
+                      color: '#f8fafc',
+                      fontSize: '12px',
+                    }}
+                    itemStyle={{ color: '#e2e8f0' }}
+                    labelStyle={{ color: '#f8fafc', fontWeight: 600 }}
+                  />
                   <Legend />
                   <Bar dataKey="Done" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} />
                   <Bar dataKey="Other" stackId="a" fill="#6366f1" radius={[0, 0, 0, 0]} />
@@ -85,22 +95,22 @@ export function AgentVelocityDashboard({ stats }: { stats: AgentVelocityStat[] }
                           </span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-slate-700 dark:text-slate-300">
+                      <td className="px-4 py-3 font-mono tabular-nums text-slate-700 dark:text-slate-300">
                         {s.totalPosts} ({s.doneCount} done · {s.errorCount} err)
                       </td>
-                      <td className="px-4 py-3 font-mono text-indigo-600 dark:text-indigo-400">
+                      <td className="px-4 py-3 font-mono tabular-nums text-indigo-600 dark:text-indigo-400">
                         {s.stepsPerMinute} steps/min
                       </td>
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                      <td className="px-4 py-3 tabular-nums text-slate-600 dark:text-slate-300">
                         {s.avgDurationMs > 0 ? formatDurationMs(s.avgDurationMs) : '—'}
                       </td>
-                      <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-300">
+                      <td className="px-4 py-3 font-mono tabular-nums text-slate-600 dark:text-slate-300">
                         {s.totalTokens > 0 ? s.totalTokens.toLocaleString() : '—'}
                       </td>
                       <td className="px-4 py-3">
                         <AgentSparkline values={s.sparkline} />
                       </td>
-                      <td className="px-4 py-3 text-slate-500">
+                      <td className="px-4 py-3 tabular-nums text-slate-500 dark:text-slate-400">
                         {formatRelativeTime(s.lastActiveAt)}
                       </td>
                     </tr>

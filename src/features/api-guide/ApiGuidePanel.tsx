@@ -11,6 +11,7 @@ export function ApiGuidePanel({
 }) {
   const [sending, setSending] = useState(false);
   const [sentNote, setSentNote] = useState('');
+  const [errorNote, setErrorNote] = useState<string | null>(null);
 
   const origin =
     typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3045';
@@ -31,6 +32,7 @@ export function ApiGuidePanel({
   async function triggerScenarioPost(kind: 'working' | 'done' | 'error' | 'waiting_user' | 'milestone') {
     setSending(true);
     setSentNote('');
+    setErrorNote(null);
     const step = Math.floor(Math.random() * 9) + 1;
     const payloads: Record<typeof kind, CreatePostInput> = {
       working: {
@@ -86,6 +88,8 @@ export function ApiGuidePanel({
     try {
       await onSendSample(payloads[kind]);
       setSentNote(`Posted "${kind}" sample event! Check the Live Stream tab.`);
+    } catch (err) {
+      setErrorNote(err instanceof Error ? err.message : 'Failed to send sample event.');
     } finally {
       setSending(false);
     }
@@ -126,6 +130,15 @@ export function ApiGuidePanel({
       {sentNote && (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
           {sentNote}
+        </div>
+      )}
+
+      {errorNote && (
+        <div
+          role="alert"
+          className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
+        >
+          {errorNote}
         </div>
       )}
 

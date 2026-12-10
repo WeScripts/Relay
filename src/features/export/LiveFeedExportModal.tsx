@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Download, FileCode, FileSpreadsheet, FileText, Radio } from 'lucide-react';
 import { Button, Modal } from '../../components/ui';
 import type { FeedPost } from '../../types';
@@ -33,6 +33,13 @@ export function LiveFeedExportModal({
   selectedChannels,
 }: LiveFeedExportModalProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3045';
   const params = new URLSearchParams();
@@ -48,7 +55,8 @@ export function LiveFeedExportModal({
     try {
       await navigator.clipboard.writeText(value);
       setCopiedKey(key);
-      setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1500);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1500);
     } catch {
       // ignore clipboard errors
     }

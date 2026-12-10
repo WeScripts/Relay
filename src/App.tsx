@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -45,6 +45,7 @@ import {
 } from './lib/export';
 import { readUrlFilterState, writeUrlFilterState } from './lib/urlFilters';
 import { Button, CommandPalette, type CommandItem } from './components/ui';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { TimelineItem } from './features/feed/TimelineItem';
 import { StreamTable } from './features/feed/StreamTable';
 import { StreamToolbar } from './features/feed/StreamToolbar';
@@ -269,7 +270,12 @@ export default function App() {
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
-  const [inspectedPost, setInspectedPost] = useState<FeedPost | null>(null);
+  const [inspectedPostId, setInspectedPostId] = useState<string | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
+  const inspectedPost = useMemo(
+    () => (inspectedPostId ? posts.find((p) => p.id === inspectedPostId) ?? null : null),
+    [inspectedPostId, posts]
+  );
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(() => {
     try {
@@ -299,10 +305,10 @@ export default function App() {
     return () => mq.removeEventListener('change', onViewportChange);
   }, []);
 
-  const navigateTab = (next: RelayTab) => {
+  const navigateTab = useCallback((next: RelayTab) => {
     setTab(next);
     window.location.hash = `#/${next}`;
-  };
+  }, []);
 
   useEffect(() => {
     const applyTheme = () => {
@@ -352,9 +358,9 @@ export default function App() {
   const toggleSection = (key: SidebarSectionKey) => {
     setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
-  const toggleTheme = () => {
+  const toggleTheme = useCallback(() => {
     setThemeMode((prev) => (prev === 'light' ? 'dark' : 'light'));
-  };
+  }, []);
 
   const resetDisplayDefaults = () => {
     setThemeMode('dark');
@@ -423,8 +429,53 @@ export default function App() {
     return filteredPosts.slice(start, start + pageSize);
   }, [filteredPosts, pageSize, safePage]);
 
+  const handlePatchPost = useCallback(
+    (
+      id: string,
+      patch: Partial<Pick<FeedPost, 'pinned' | 'starred' | 'archived' | 'milestone' | 'text' | 'status'>>
+    ) => {
+      void patchPost(id, patch).catch((err) =>
+        setMutationError(err instanceof Error ? err.message : 'Failed to update post.')
+      );
+    },
+    [patchPost]
+  );
+
+  const handleBatchPatchPosts = useCallback(
+    (
+      ids: string[],
+      patch: Partial<Pick<FeedPost, 'pinned' | 'starred' | 'archived' | 'milestone'>>
+    ) => {
+      void batchPatchPosts(ids, patch).catch((err) =>
+        setMutationError(err instanceof Error ? err.message : 'Failed to update selected posts.')
+      );
+    },
+    [batchPatchPosts]
+  );
+
+  const handleRemovePost = useCallback(
+    async (id: string) => {
+      try {
+        await removePost(id);
+      } catch (err) {
+        setMutationError(err instanceof Error ? err.message : 'Failed to delete post.');
+        throw err;
+      }
+    },
+    [removePost]
+  );
+
+  useEffect(() => {
+    const postIdSet = new Set(posts.map((p) => p.id));
+    setSelectedIds((prev) => {
+      const next = prev.filter((id) => postIdSet.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [posts]);
+
   useEffect(() => {
     setPage(1);
+    setFocusedIndex(-1);
   }, [
     timeWindow,
     search,
@@ -437,6 +488,10 @@ export default function App() {
     selectedStatuses,
     pageSize,
   ]);
+
+  useEffect(() => {
+    setFocusedIndex(-1);
+  }, [page]);
 
   const runs = useMemo(() => computeChannelRuns(posts), [posts]);
   const velocityStats = useMemo(() => computeAgentVelocity(posts), [posts]);
@@ -497,26 +552,26 @@ export default function App() {
         setComposerOpen((v) => !v);
       } else if (e.key === 'b') {
         setSidebarOpen((v) => !v);
-      } else if (e.key === 'j' && tab === 'stream' && filteredPosts.length > 0) {
-        setFocusedIndex((i) => Math.min(filteredPosts.length - 1, i + 1));
-      } else if (e.key === 'k' && tab === 'stream' && filteredPosts.length > 0) {
+      } else if (e.key === 'j' && tab === 'stream' && paginatedPosts.length > 0) {
+        setFocusedIndex((i) => Math.min(paginatedPosts.length - 1, i + 1));
+      } else if (e.key === 'k' && tab === 'stream' && paginatedPosts.length > 0) {
         setFocusedIndex((i) => Math.max(0, i - 1));
-      } else if (e.key === 'Enter' && focusedIndex >= 0 && filteredPosts[focusedIndex]) {
-        setInspectedPost(filteredPosts[focusedIndex]);
-      } else if (e.key === 'x' && focusedIndex >= 0 && filteredPosts[focusedIndex]) {
-        const id = filteredPosts[focusedIndex].id;
+      } else if (e.key === 'Enter' && focusedIndex >= 0 && paginatedPosts[focusedIndex]) {
+        setInspectedPostId(paginatedPosts[focusedIndex].id);
+      } else if (e.key === 'x' && focusedIndex >= 0 && paginatedPosts[focusedIndex]) {
+        const id = paginatedPosts[focusedIndex].id;
         setSelectedIds((prev) =>
           prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
         );
-      } else if (e.key === 'p' && focusedIndex >= 0 && filteredPosts[focusedIndex]) {
-        const target = filteredPosts[focusedIndex];
-        void patchPost(target.id, { pinned: !target.pinned });
+      } else if (e.key === 'p' && focusedIndex >= 0 && paginatedPosts[focusedIndex]) {
+        const target = paginatedPosts[focusedIndex];
+        handlePatchPost(target.id, { pinned: !target.pinned });
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [filteredPosts, focusedIndex, patchPost, tab]);
+  }, [focusedIndex, handlePatchPost, paginatedPosts, tab]);
 
   const toggleFilter = <T,>(list: T[], value: T, setter: (next: T[]) => void) => {
     setter(list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
@@ -541,59 +596,62 @@ export default function App() {
     return filteredPosts;
   }, [filteredPosts, selectedIds]);
 
-  const commandItems: CommandItem[] = [
-    { id: 'tab-stream', label: 'Go to Live Stream', hint: '#/stream', onSelect: () => navigateTab('stream') },
-    { id: 'tab-runs', label: 'Go to Channel Runs', hint: '#/runs', onSelect: () => navigateTab('runs') },
-    { id: 'tab-velocity', label: 'Go to Agent Velocity', hint: '#/velocity', onSelect: () => navigateTab('velocity') },
-    { id: 'tab-prompt', label: 'Go to Start-of-Chat Prompt', hint: '#/prompt', onSelect: () => navigateTab('prompt') },
-    { id: 'tab-api', label: 'Go to API Guide', hint: '#/api', onSelect: () => navigateTab('api') },
-    {
-      id: 'toggle-composer',
-      label: composerOpen ? 'Hide Post Composer' : 'Show Post Composer',
-      hint: 'c',
-      onSelect: () => setComposerOpen((v) => !v),
-    },
-    {
-      id: 'toggle-milestones',
-      label: milestoneOnly ? 'Show All Steps (Clear Milestones Filter)' : 'Filter: Milestones Only',
-      onSelect: () => setMilestoneOnly((v) => !v),
-    },
-    {
-      id: 'toggle-pinned',
-      label: pinnedOnly ? 'Show All Steps (Clear Pinned Filter)' : 'Filter: Pinned Only',
-      onSelect: () => setPinnedOnly((v) => !v),
-    },
-    {
-      id: 'toggle-starred',
-      label: starredOnly ? 'Show All Steps (Clear Starred Filter)' : 'Filter: Starred / Faved Only',
-      onSelect: () => setStarredOnly((v) => !v),
-    },
-    {
-      id: 'toggle-theme',
-      label: dark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-      onSelect: toggleTheme,
-    },
-    {
-      id: 'export-md',
-      label: `Export Markdown (${exportTargetPosts.length})`,
-      onSelect: () =>
-        triggerDownload(
-          'relay-journal.md',
-          buildMarkdownExport(exportTargetPosts),
-          'text/markdown;charset=utf-8'
-        ),
-    },
-    {
-      id: 'export-zip',
-      label: `Export ZIP Bundle (${exportTargetPosts.length})`,
-      onSelect: () =>
-        triggerDownload(
-          'relay-bundle.zip',
-          buildRelayZipBundle(exportTargetPosts),
-          'application/zip'
-        ),
-    },
-  ];
+  const commandItems: CommandItem[] = useMemo(
+    () => [
+      { id: 'tab-stream', label: 'Go to Live Stream', hint: '#/stream', onSelect: () => navigateTab('stream') },
+      { id: 'tab-runs', label: 'Go to Channel Runs', hint: '#/runs', onSelect: () => navigateTab('runs') },
+      { id: 'tab-velocity', label: 'Go to Agent Velocity', hint: '#/velocity', onSelect: () => navigateTab('velocity') },
+      { id: 'tab-prompt', label: 'Go to Start-of-Chat Prompt', hint: '#/prompt', onSelect: () => navigateTab('prompt') },
+      { id: 'tab-api', label: 'Go to API Guide', hint: '#/api', onSelect: () => navigateTab('api') },
+      {
+        id: 'toggle-composer',
+        label: composerOpen ? 'Hide Post Composer' : 'Show Post Composer',
+        hint: 'c',
+        onSelect: () => setComposerOpen((v) => !v),
+      },
+      {
+        id: 'toggle-milestones',
+        label: milestoneOnly ? 'Show All Steps (Clear Milestones Filter)' : 'Filter: Milestones Only',
+        onSelect: () => setMilestoneOnly((v) => !v),
+      },
+      {
+        id: 'toggle-pinned',
+        label: pinnedOnly ? 'Show All Steps (Clear Pinned Filter)' : 'Filter: Pinned Only',
+        onSelect: () => setPinnedOnly((v) => !v),
+      },
+      {
+        id: 'toggle-starred',
+        label: starredOnly ? 'Show All Steps (Clear Starred Filter)' : 'Filter: Starred / Faved Only',
+        onSelect: () => setStarredOnly((v) => !v),
+      },
+      {
+        id: 'toggle-theme',
+        label: dark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+        onSelect: toggleTheme,
+      },
+      {
+        id: 'export-md',
+        label: `Export Markdown (${exportTargetPosts.length})`,
+        onSelect: () =>
+          triggerDownload(
+            'relay-journal.md',
+            buildMarkdownExport(exportTargetPosts),
+            'text/markdown;charset=utf-8'
+          ),
+      },
+      {
+        id: 'export-zip',
+        label: `Export ZIP Bundle (${exportTargetPosts.length})`,
+        onSelect: () =>
+          triggerDownload(
+            'relay-bundle.zip',
+            buildRelayZipBundle(exportTargetPosts),
+            'application/zip'
+          ),
+      },
+    ],
+    [composerOpen, dark, exportTargetPosts, milestoneOnly, navigateTab, pinnedOnly, starredOnly, toggleTheme]
+  );
 
   const hasFilters =
     selectedAgents.length > 0 ||
@@ -616,6 +674,7 @@ export default function App() {
               onClick={() => setSidebarOpen((v) => !v)}
               className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
               title="Toggle sidebar (b)"
+              aria-label="Toggle sidebar"
             >
               <PanelLeft className="h-4 w-4" />
             </button>
@@ -660,6 +719,7 @@ export default function App() {
                 key={key}
                 type="button"
                 onClick={() => navigateTab(key)}
+                aria-current={tab === key ? 'page' : undefined}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   tab === key
                     ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
@@ -698,7 +758,11 @@ export default function App() {
               <span className="max-lg:hidden">Display</span>
             </Button>
 
-            <Button onClick={toggleTheme} title="Toggle theme (Dark / Light)">
+            <Button
+              onClick={toggleTheme}
+              title="Toggle theme (Dark / Light)"
+              aria-label="Toggle theme"
+            >
               {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </Button>
           </div>
@@ -736,7 +800,11 @@ export default function App() {
           onToggleSection={toggleSection}
           onClearFeed={() => {
             if (window.confirm('Clear all posts from the Relay feed?')) {
-              void clearFeed();
+              void clearFeed()
+                .then(() => setSelectedIds([]))
+                .catch((err) =>
+                  setMutationError(err instanceof Error ? err.message : 'Failed to clear feed.')
+                );
             }
           }}
         />
@@ -747,6 +815,26 @@ export default function App() {
             pageWidth === 'unlimited' ? 'p-2 sm:p-3' : density === 'tight' ? 'p-3 sm:p-4' : 'p-4 sm:p-5'
           }`}
         >
+          {mutationError && (
+            <div
+              role="alert"
+              className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-200"
+            >
+              <span className="flex items-center gap-2 font-medium">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                {mutationError}
+              </span>
+              <button
+                type="button"
+                onClick={() => setMutationError(null)}
+                className="rounded p-1 text-rose-700 hover:bg-rose-200/50 dark:text-rose-300 dark:hover:bg-rose-900/50 cursor-pointer"
+                aria-label="Dismiss error banner"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
           {tab === 'stream' && (
             <div className={density === 'tight' ? 'space-y-2.5' : 'space-y-4'}>
               {activeAlertCounts.attention > 0 && !attentionDismissed && (
@@ -867,33 +955,33 @@ export default function App() {
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Button
-                      onClick={() => batchPatchPosts(selectedIds, { pinned: true })}
+                      onClick={() => handleBatchPatchPosts(selectedIds, { pinned: true })}
                     >
                       <Pin className="h-3 w-3" /> Pin
                     </Button>
                     <Button
-                      onClick={() => batchPatchPosts(selectedIds, { pinned: false })}
+                      onClick={() => handleBatchPatchPosts(selectedIds, { pinned: false })}
                     >
                       Unpin
                     </Button>
                     <Button
-                      onClick={() => batchPatchPosts(selectedIds, { starred: true })}
+                      onClick={() => handleBatchPatchPosts(selectedIds, { starred: true })}
                     >
                       <Star className="h-3 w-3" /> Star
                     </Button>
                     <Button
-                      onClick={() => batchPatchPosts(selectedIds, { starred: false })}
+                      onClick={() => handleBatchPatchPosts(selectedIds, { starred: false })}
                     >
                       Unstar
                     </Button>
                     <Button
-                      onClick={() => batchPatchPosts(selectedIds, { milestone: true })}
+                      onClick={() => handleBatchPatchPosts(selectedIds, { milestone: true })}
                     >
                       <Flag className="h-3 w-3" /> Milestone
                     </Button>
                     <Button
                       onClick={() =>
-                        batchPatchPosts(selectedIds, { archived: !showArchived })
+                        handleBatchPatchPosts(selectedIds, { archived: !showArchived })
                       }
                     >
                       <Archive className="h-3 w-3" /> {showArchived ? 'Unarchive' : 'Archive'}
@@ -920,9 +1008,11 @@ export default function App() {
                             `Delete ${selectedIds.length} selected post(s)? This cannot be undone.`
                           )
                         ) {
-                          void Promise.all(selectedIds.map((id) => removePost(id))).then(() =>
-                            setSelectedIds([])
-                          );
+                          void Promise.all(selectedIds.map((id) => handleRemovePost(id)))
+                            .then(() => setSelectedIds([]))
+                            .catch(() => {
+                              // error banner handled in handleRemovePost
+                            });
                         }
                       }}
                     >
@@ -990,13 +1080,13 @@ export default function App() {
                           setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
                         }
                       }}
-                      onInspect={setInspectedPost}
-                      onTogglePin={(p) => void patchPost(p.id, { pinned: !p.pinned })}
-                      onToggleStar={(p) => void patchPost(p.id, { starred: !p.starred })}
+                      onInspect={(p) => setInspectedPostId(p.id)}
+                      onTogglePin={(p) => handlePatchPost(p.id, { pinned: !p.pinned })}
+                      onToggleStar={(p) => handlePatchPost(p.id, { starred: !p.starred })}
                       onToggleMilestone={(p) =>
-                        void patchPost(p.id, { milestone: !p.milestone })
+                        handlePatchPost(p.id, { milestone: !p.milestone })
                       }
-                      onToggleArchive={(p) => void patchPost(p.id, { archived: !p.archived })}
+                      onToggleArchive={(p) => handlePatchPost(p.id, { archived: !p.archived })}
                       onFilterAgent={(agent) =>
                         toggleFilter(selectedAgents, agent, setSelectedAgents)
                       }
@@ -1020,13 +1110,13 @@ export default function App() {
                               prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
                             )
                           }
-                          onInspect={setInspectedPost}
-                          onTogglePin={(p) => void patchPost(p.id, { pinned: !p.pinned })}
-                          onToggleStar={(p) => void patchPost(p.id, { starred: !p.starred })}
+                          onInspect={(p) => setInspectedPostId(p.id)}
+                          onTogglePin={(p) => handlePatchPost(p.id, { pinned: !p.pinned })}
+                          onToggleStar={(p) => handlePatchPost(p.id, { starred: !p.starred })}
                           onToggleMilestone={(p) =>
-                            void patchPost(p.id, { milestone: !p.milestone })
+                            handlePatchPost(p.id, { milestone: !p.milestone })
                           }
-                          onToggleArchive={(p) => void patchPost(p.id, { archived: !p.archived })}
+                          onToggleArchive={(p) => handlePatchPost(p.id, { archived: !p.archived })}
                           onFilterAgent={(agent) =>
                             toggleFilter(selectedAgents, agent, setSelectedAgents)
                           }
@@ -1052,29 +1142,31 @@ export default function App() {
             </div>
           )}
 
-          <Suspense
-            fallback={<div className="py-12 text-center text-xs text-slate-500">Loading view...</div>}
-          >
-            {tab === 'runs' && (
-              <ChannelRunsPanel
-                runs={runs}
-                onSelectChannel={(ch) => {
-                  setSelectedChannels([ch]);
-                  navigateTab('stream');
-                }}
-              />
-            )}
-            {tab === 'velocity' && <AgentVelocityDashboard stats={velocityStats} />}
-            {tab === 'prompt' && <StartOfChatPromptPanel />}
-            {tab === 'api' && <ApiGuidePanel onSendSample={addPost} />}
-          </Suspense>
+          <ErrorBoundary fallbackTitle="Failed to load view">
+            <Suspense
+              fallback={<div className="py-12 text-center text-xs text-slate-500">Loading view...</div>}
+            >
+              {tab === 'runs' && (
+                <ChannelRunsPanel
+                  runs={runs}
+                  onSelectChannel={(ch) => {
+                    setSelectedChannels([ch]);
+                    navigateTab('stream');
+                  }}
+                />
+              )}
+              {tab === 'velocity' && <AgentVelocityDashboard stats={velocityStats} />}
+              {tab === 'prompt' && <StartOfChatPromptPanel />}
+              {tab === 'api' && <ApiGuidePanel onSendSample={addPost} />}
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
 
       <PostInspectorDrawer
         post={inspectedPost}
-        onClose={() => setInspectedPost(null)}
-        onDelete={removePost}
+        onClose={() => setInspectedPostId(null)}
+        onDelete={handleRemovePost}
       />
 
       <CommandPalette

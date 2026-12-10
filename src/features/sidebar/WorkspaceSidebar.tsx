@@ -103,7 +103,8 @@ export function WorkspaceSidebar({
             <button
               type="button"
               onClick={() => onToggleSection('agents')}
-              className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              aria-expanded={openSections.agents}
+              className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
             >
               <span>Agents ({uniqueAgents.length})</span>
               {openSections.agents ? (
@@ -115,7 +116,7 @@ export function WorkspaceSidebar({
             {openSections.agents && (
               <div className="space-y-1">
                 {uniqueAgents.length === 0 ? (
-                  <div className="text-xs text-slate-400">No agents yet</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">No agents yet</div>
                 ) : (
                   uniqueAgents.map((agent) => {
                     const active = selectedAgents.includes(agent);
@@ -131,7 +132,7 @@ export function WorkspaceSidebar({
                         }`}
                       >
                         <span className="truncate">{agent}</span>
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                           {posts.filter((p) => p.agent === agent).length}
                         </span>
                       </button>
@@ -147,7 +148,8 @@ export function WorkspaceSidebar({
             <button
               type="button"
               onClick={() => onToggleSection('channels')}
-              className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              aria-expanded={openSections.channels}
+              className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
             >
               <span>Channels ({uniqueChannels.length})</span>
               {openSections.channels ? (
@@ -159,7 +161,7 @@ export function WorkspaceSidebar({
             {openSections.channels && (
               <div className="space-y-1">
                 {uniqueChannels.length === 0 ? (
-                  <div className="text-xs text-slate-400">No channels yet</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">No channels yet</div>
                 ) : (
                   uniqueChannels.map((ch) => {
                     const active = selectedChannels.includes(ch);
@@ -175,7 +177,7 @@ export function WorkspaceSidebar({
                         }`}
                       >
                         <span className="truncate">#{ch}</span>
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                           {posts.filter((p) => p.channel === ch).length}
                         </span>
                       </button>
@@ -192,7 +194,8 @@ export function WorkspaceSidebar({
               <button
                 type="button"
                 onClick={() => onToggleSection('statuses')}
-                className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                aria-expanded={openSections.statuses}
+                className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
               >
                 <span>Statuses ({uniqueStatuses.length})</span>
                 {openSections.statuses ? (
@@ -221,7 +224,7 @@ export function WorkspaceSidebar({
                           <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
                           {meta.label}
                         </span>
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                           {posts.filter((p) => p.status === st).length}
                         </span>
                       </button>
@@ -237,7 +240,8 @@ export function WorkspaceSidebar({
             <button
               type="button"
               onClick={() => onToggleSection('quickViews')}
-              className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              aria-expanded={openSections.quickViews}
+              className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
             >
               <span>Quick Views</span>
               {openSections.quickViews ? (
@@ -261,7 +265,7 @@ export function WorkspaceSidebar({
                     <Flag className="h-3.5 w-3.5 text-amber-500" />
                     Milestones
                   </span>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                     {posts.filter((p) => p.milestone && (showArchived || !p.archived)).length}
                   </span>
                 </button>
@@ -278,7 +282,7 @@ export function WorkspaceSidebar({
                     <Pin className="h-3.5 w-3.5 text-indigo-500" />
                     Pinned
                   </span>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                     {posts.filter((p) => p.pinned && (showArchived || !p.archived)).length}
                   </span>
                 </button>
@@ -295,7 +299,7 @@ export function WorkspaceSidebar({
                     <Star className="h-3.5 w-3.5 text-amber-400" />
                     Starred
                   </span>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                     {posts.filter((p) => p.starred && (showArchived || !p.archived)).length}
                   </span>
                 </button>
@@ -308,7 +312,8 @@ export function WorkspaceSidebar({
             <button
               type="button"
               onClick={() => onToggleSection('options')}
-              className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              aria-expanded={openSections.options}
+              className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
             >
               <span>Options</span>
               {openSections.options ? (

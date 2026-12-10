@@ -13,7 +13,7 @@ import {
   Table2,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/ui';
 import { STATUS_META } from '../../lib/status';
 import type { StepStatus, StreamViewMode, TimeWindow } from '../../types';
@@ -84,12 +84,20 @@ export function StreamToolbar({
   onClearFilters,
 }: StreamToolbarProps) {
   const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const copyFilterUrl = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 1500);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedLink(false), 1500);
     } catch {
       // ignore clipboard errors
     }
