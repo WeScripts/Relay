@@ -28,7 +28,7 @@ export function Select({
   return (
     <div className={`relative inline-flex items-center ${wrapperClassName}`}>
       <select
-        className={`w-full border border-slate-200 bg-white font-normal text-slate-800 transition-colors focus:border-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 cursor-pointer ${SIZE_CLASSES[selectSize]} ${className}`}
+        className={`w-full truncate whitespace-nowrap border border-slate-200 bg-white font-normal text-slate-800 transition-colors focus:border-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 cursor-pointer ${SIZE_CLASSES[selectSize]} ${className}`}
         {...props}
       >
         {children}
