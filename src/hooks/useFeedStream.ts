@@ -66,13 +66,19 @@ export function useFeedStream() {
   useEffect(() => {
     if (typeof EventSource === 'undefined') return;
     const es = new EventSource('/api/stream');
+    let hadError = false;
 
     es.onopen = () => {
       setConnected(true);
       setOffline(false);
+      if (hadError) {
+        hadError = false;
+        void load();
+      }
     };
 
     es.onerror = () => {
+      hadError = true;
       setConnected(false);
     };
 

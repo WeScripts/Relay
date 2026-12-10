@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import dotenv from 'dotenv';
@@ -8,13 +9,19 @@ import type { CreatePostInput, FeedPost, StepPhase, StepStatus } from './src/typ
 
 dotenv.config();
 
+const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+/** Supported persistence backends for Relay feed storage. */
+export type StorageBackend = 'json' | 'sqlite';
 
 /** Runtime configuration resolved from environment variables and `relay.config.json`. */
 export interface RelayConfig {
   port: number;
   host: string;
   dataFile: string;
+  sqliteFile: string;
+  storage: StorageBackend;
   maxPosts: number;
   apiKey?: string;
 }
@@ -48,10 +55,15 @@ export function loadConfig(): RelayConfig {
     }
   }
 
+  const rawStorage = (process.env.RELAY_STORAGE || fileConfig.storage || 'json').toLowerCase();
+  const storage: StorageBackend = rawStorage === 'sqlite' ? 'sqlite' : 'json';
+
   return {
     port: readCliPort() || Number(process.env.PORT || fileConfig.port || 3045),
     host: process.env.HOST || fileConfig.host || '0.0.0.0',
     dataFile: process.env.RELAY_DATA_FILE || fileConfig.dataFile || 'data/feed.json',
+    sqliteFile: process.env.RELAY_SQLITE_FILE || fileConfig.sqliteFile || 'data/feed.db',
+    storage,
     maxPosts: Number(process.env.RELAY_MAX_POSTS || fileConfig.maxPosts || 500),
     apiKey: process.env.RELAY_API_KEY || undefined,
   };
@@ -105,24 +117,72 @@ export function normalizeSlug(value: unknown, fallback: string): string {
 /** Optional overrides for constructing an isolated Relay Express app (used in tests). */
 export interface ApiAppOptions {
   dataFile?: string;
+  sqliteFile?: string;
+  storage?: StorageBackend;
   maxPosts?: number;
   apiKey?: string;
 }
 
+interface SqliteDbLike {
+  exec(sql: string): void;
+  close?: () => void;
+  prepare(sql: string): {
+    all(...params: unknown[]): Array<Record<string, unknown>>;
+    run(...params: unknown[]): void;
+  };
+}
+
+function tryOpenSqlite(dbPath: string): SqliteDbLike | null {
+  try {
+    const mod = require('node:sqlite') as { DatabaseSync?: new (p: string) => SqliteDbLike };
+    if (typeof mod?.DatabaseSync !== 'function') return null;
+    const dir = path.dirname(dbPath);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const db = new mod.DatabaseSync(dbPath);
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS posts (
+        id TEXT PRIMARY KEY,
+        idempotency_key TEXT UNIQUE,
+        created_at TEXT NOT NULL,
+        payload TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_posts_created_at ON posts(created_at DESC);
+    `);
+    return db;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Creates and configures the Relay Express application with JSON persistence,
- * SSE live streaming (`/api/stream`), optional Bearer/header auth, and CRUD endpoints.
+ * Creates and configures the Relay Express application with JSON or optional SQLite
+ * persistence, SSE live streaming (`/api/stream` with `Last-Event-ID` replay),
+ * optional Bearer auth, and CRUD endpoints.
  */
 export function createApiApp(options: ApiAppOptions = {}) {
   const config = loadConfig();
   const dataFile = path.resolve(__dirname, options.dataFile ?? config.dataFile);
+  const sqliteFile = path.resolve(__dirname, options.sqliteFile ?? config.sqliteFile);
+  const requestedStorage = options.storage ?? config.storage;
   const maxPosts = options.maxPosts ?? config.maxPosts;
   const apiKey = options.apiKey ?? config.apiKey;
 
+  const sqliteDb = requestedStorage === 'sqlite' ? tryOpenSqlite(sqliteFile) : null;
+  const activeStorage: StorageBackend = sqliteDb ? 'sqlite' : 'json';
+
   const app = express();
+  app.locals.closeStore = () => {
+    try {
+      sqliteDb?.close?.();
+    } catch {
+      // ignore close errors
+    }
+  };
   app.use(express.json({ limit: '1mb' }));
 
   const sseClients = new Set<Response>();
+  const sseHistory: Array<{ id: number; event: string; payload: string }> = [];
+  let eventSeq = 0;
   let posts: FeedPost[] = [];
 
   function ensureDataDir() {
@@ -133,6 +193,27 @@ export function createApiApp(options: ApiAppOptions = {}) {
   }
 
   function loadPosts() {
+    if (sqliteDb) {
+      try {
+        const rows = sqliteDb
+          .prepare('SELECT payload FROM posts ORDER BY created_at DESC LIMIT ?')
+          .all(maxPosts);
+        posts = rows
+          .map((r) => {
+            try {
+              return JSON.parse(String(r.payload)) as FeedPost;
+            } catch {
+              return null;
+            }
+          })
+          .filter((p): p is FeedPost => p !== null);
+        return;
+      } catch {
+        posts = [];
+        return;
+      }
+    }
+
     try {
       if (fs.existsSync(dataFile)) {
         const raw = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
@@ -146,15 +227,36 @@ export function createApiApp(options: ApiAppOptions = {}) {
   }
 
   function savePosts() {
+    const sliced = posts.slice(0, maxPosts);
+    if (sqliteDb) {
+      try {
+        sqliteDb.exec('DELETE FROM posts');
+        const insert = sqliteDb.prepare(
+          'INSERT OR REPLACE INTO posts (id, idempotency_key, created_at, payload) VALUES (?, ?, ?, ?)'
+        );
+        for (const p of sliced) {
+          insert.run(p.id, p.idempotency_key, p.created_at, JSON.stringify(p));
+        }
+        return;
+      } catch {
+        // fallback below if sqlite write fails
+      }
+    }
+
     ensureDataDir();
-    fs.writeFileSync(dataFile, JSON.stringify(posts.slice(0, maxPosts), null, 2), 'utf8');
+    fs.writeFileSync(dataFile, JSON.stringify(sliced, null, 2), 'utf8');
   }
 
   function broadcast(event: string, data: unknown) {
-    const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+    eventSeq += 1;
+    const frame = `id: ${eventSeq}\nevent: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+    sseHistory.push({ id: eventSeq, event, payload: frame });
+    if (sseHistory.length > 200) {
+      sseHistory.shift();
+    }
     for (const res of sseClients) {
       try {
-        res.write(payload);
+        res.write(frame);
       } catch {
         sseClients.delete(res);
       }
@@ -256,6 +358,7 @@ export function createApiApp(options: ApiAppOptions = {}) {
       ok: true,
       service: 'relay',
       posts: posts.length,
+      storage: activeStorage,
       authRequired: Boolean(apiKey),
     });
   });
@@ -266,6 +369,16 @@ export function createApiApp(options: ApiAppOptions = {}) {
     res.setHeader('Connection', 'keep-alive');
     res.flushHeaders?.();
     res.write(': connected\n\n');
+
+    const lastIdRaw = req.header('last-event-id') || req.query.lastEventId;
+    const lastId = typeof lastIdRaw === 'string' ? Number(lastIdRaw) : NaN;
+    if (Number.isFinite(lastId) && lastId >= 0) {
+      for (const entry of sseHistory) {
+        if (entry.id > lastId) {
+          res.write(entry.payload);
+        }
+      }
+    }
 
     sseClients.add(res);
     const heartbeat = setInterval(() => {

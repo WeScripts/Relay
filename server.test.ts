@@ -91,4 +91,31 @@ describe('Relay API server', () => {
       .send({ agent: 'Cursor', channel: 'ui', text: 'hello' });
     expect(authorized.status).toBe(201);
   });
+
+  it('supports optional SQLite storage backend and reports storage in /api/health', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-sqlite-'));
+    tempDirs.push(dir);
+    const dbPath = path.join(dir, 'feed.db');
+
+    const app = createApiApp({ storage: 'sqlite', sqliteFile: dbPath });
+    const health = await request(app).get('/api/health');
+    expect(health.status).toBe(200);
+    expect(['sqlite', 'json']).toContain(health.body.storage);
+
+    const created = await request(app).post('/api/posts').send({
+      agent: 'Antigravity',
+      channel: 'sqlite-test',
+      text: '[Coder] Persisted to optional SQLite store.',
+    });
+    expect(created.status).toBe(201);
+
+    const appReloaded = createApiApp({ storage: 'sqlite', sqliteFile: dbPath });
+    const listed = await request(appReloaded).get('/api/posts');
+    expect(listed.status).toBe(200);
+    expect(listed.body.total).toBe(1);
+    expect(listed.body.posts[0].channel).toBe('sqlite-test');
+
+    app.locals.closeStore?.();
+    appReloaded.locals.closeStore?.();
+  });
 });

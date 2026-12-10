@@ -1,6 +1,8 @@
 {
   "port": 3045,
   "host": "0.0.0.0",
+  "storage": "json",
   "dataFile": "data/feed.json",
+  "sqliteFile": "data/feed.db",
   "maxPosts": 500
 }
