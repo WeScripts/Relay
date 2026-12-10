@@ -3,6 +3,14 @@
   "private": true,
   "version": "1.0.0",
   "description": "Protocol-driven, tool-agnostic AI coding agent monitor, real-time step journal, SSE stream, and velocity dashboard.",
+  "homepage": "https://github.com/WeScripts/Relay",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WeScripts/Relay.git"
+  },
+  "bugs": {
+    "url": "https://github.com/WeScripts/Relay/issues"
+  },
   "license": "MIT",
   "keywords": [
     "ai-agents",

@@ -26,3 +26,12 @@ npm run lint
 npm test
 npm run build
 ```
+
+## Configuration
+
+Copy `.env.example` to `.env` (or edit `relay.config.json`) to customize `PORT` (`3045`), `HOST` (`0.0.0.0`), `RELAY_DATA_FILE` (`data/feed.json`), `RELAY_MAX_POSTS` (`500`), and optional `RELAY_API_KEY`.
+
+## License
+
+[MIT](LICENSE)
+
