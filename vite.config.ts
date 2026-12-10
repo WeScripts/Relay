@@ -9,5 +9,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 3045,
+    hmr: {
+      port: 24679,
+    },
   },
 });
