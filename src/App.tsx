@@ -271,6 +271,16 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onViewportChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setSidebarOpen(false);
+    };
+    mq.addEventListener('change', onViewportChange);
+    return () => mq.removeEventListener('change', onViewportChange);
+  }, []);
+
   const navigateTab = (next: RelayTab) => {
     setTab(next);
     window.location.hash = `#/${next}`;
@@ -549,7 +559,7 @@ export default function App() {
     <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90">
-        <div className="flex h-13 w-full items-center justify-between gap-3 px-4">
+        <div className="flex min-h-13 w-full flex-wrap items-center justify-between gap-2 px-4 py-1.5 md:flex-nowrap md:py-0">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -585,8 +595,8 @@ export default function App() {
             </span>
           </div>
 
-          {/* Primary Nav */}
-          <nav className="flex items-center gap-1 overflow-x-auto">
+          {/* Primary Nav (wraps to full-width second row on mobile, inline on md+) */}
+          <nav className="order-last flex w-full items-center justify-between gap-1 overflow-x-auto border-t border-slate-200/70 pt-1.5 md:order-none md:w-auto md:justify-start md:border-t-0 md:pt-0 dark:border-slate-800/70">
             {(
               [
                 ['stream', 'Stream', Activity],
@@ -600,7 +610,7 @@ export default function App() {
                 key={key}
                 type="button"
                 onClick={() => navigateTab(key)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   tab === key
                     ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
                     : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'

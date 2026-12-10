@@ -19,9 +19,23 @@ export interface RelayConfig {
   apiKey?: string;
 }
 
+function readCliPort(): number | undefined {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === '--port' && args[i + 1]) {
+      const n = Number(args[i + 1]);
+      if (Number.isFinite(n) && n > 0) return n;
+    } else if (args[i].startsWith('--port=')) {
+      const n = Number(args[i].slice('--port='.length));
+      if (Number.isFinite(n) && n > 0) return n;
+    }
+  }
+  return undefined;
+}
+
 /**
- * Loads Relay server configuration, giving environment variables precedence
- * over `relay.config.json` defaults.
+ * Loads Relay server configuration, giving CLI `--port` and environment variables
+ * precedence over `relay.config.json` defaults.
  */
 export function loadConfig(): RelayConfig {
   const configPath = path.resolve(__dirname, 'relay.config.json');
@@ -35,7 +49,7 @@ export function loadConfig(): RelayConfig {
   }
 
   return {
-    port: Number(process.env.PORT || fileConfig.port || 3045),
+    port: readCliPort() || Number(process.env.PORT || fileConfig.port || 3045),
     host: process.env.HOST || fileConfig.host || '0.0.0.0',
     dataFile: process.env.RELAY_DATA_FILE || fileConfig.dataFile || 'data/feed.json',
     maxPosts: Number(process.env.RELAY_MAX_POSTS || fileConfig.maxPosts || 500),
