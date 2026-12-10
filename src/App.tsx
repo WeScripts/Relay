@@ -4,29 +4,21 @@ import {
   AlertTriangle,
   Archive,
   ArrowUp,
-  CheckSquare,
-  ChevronDown,
-  ChevronRight,
   Command,
   Download,
   FileText,
-  Filter,
   Flag,
   Layers,
-  LayoutGrid,
-  MessageSquarePlus,
   Moon,
   PanelLeft,
   Pause,
   Pin,
   Play,
   Radio,
-  Search,
   SlidersHorizontal,
   Sparkles,
   Star,
   Sun,
-  Table2,
   Terminal,
   Trash2,
   X,
@@ -42,7 +34,6 @@ import type {
   ThemeMode,
   TimeWindow,
 } from './types';
-import { STATUS_META } from './lib/status';
 import { DisplaySettingsModal } from './features/settings/DisplaySettingsModal';
 import { LiveFeedExportModal } from './features/export/LiveFeedExportModal';
 import { useFeedStream } from './hooks/useFeedStream';
@@ -52,14 +43,21 @@ import {
   buildRelayZipBundle,
   triggerDownload,
 } from './lib/export';
+import { readUrlFilterState, writeUrlFilterState } from './lib/urlFilters';
 import { Button, CommandPalette, type CommandItem } from './components/ui';
 import { TimelineItem } from './features/feed/TimelineItem';
 import { StreamTable } from './features/feed/StreamTable';
+import { StreamToolbar } from './features/feed/StreamToolbar';
 import { PaginationBar } from './features/feed/PaginationBar';
 import { PostComposer } from './features/feed/PostComposer';
 import { PostInspectorDrawer } from './features/feed/PostInspectorDrawer';
 import { CompactVelocityStrip } from './features/velocity/CompactVelocityStrip';
 import { ApiTokenModal } from './features/auth/ApiTokenModal';
+import {
+  DEFAULT_SIDEBAR_SECTIONS,
+  WorkspaceSidebar,
+  type SidebarSectionKey,
+} from './features/sidebar/WorkspaceSidebar';
 
 const ChannelRunsPanel = lazy(() =>
   import('./features/runs/ChannelRunsPanel').then((m) => ({ default: m.ChannelRunsPanel }))
@@ -88,15 +86,6 @@ const SIDEBAR_SECTIONS_KEY = 'relay_sidebar_sections_v1';
 const STREAM_VIEW_KEY = 'relay_stream_view_v1';
 const FONT_SIZE_KEY = 'relay_font_size_v1';
 const COLOR_CODED_KEY = 'relay_color_coded_cards_v1';
-
-type SidebarSectionKey = 'agents' | 'channels' | 'statuses' | 'quickViews' | 'options';
-const DEFAULT_SIDEBAR_SECTIONS: Record<SidebarSectionKey, boolean> = {
-  agents: true,
-  channels: true,
-  statuses: true,
-  quickViews: true,
-  options: true,
-};
 
 const WIDTH_CONTAINER_CLASS: Record<PageWidthMode, string> = {
   standard: 'mx-auto w-full max-w-7xl',
@@ -242,16 +231,41 @@ export default function App() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
-  const [selectedAgents, setSelectedAgents] = useState<string[]>([]);
-  const [selectedChannels, setSelectedChannels] = useState<string[]>([]);
-  const [selectedStatuses, setSelectedStatuses] = useState<StepStatus[]>([]);
-  const [timeWindow, setTimeWindow] = useState<TimeWindow>('all');
-  const [search, setSearch] = useState('');
-  const [showArchived, setShowArchived] = useState(false);
-  const [pinnedOnly, setPinnedOnly] = useState(false);
-  const [starredOnly, setStarredOnly] = useState(false);
-  const [milestoneOnly, setMilestoneOnly] = useState(false);
+  const initialUrlFilters = useMemo(() => readUrlFilterState(), []);
+  const [selectedAgents, setSelectedAgents] = useState<string[]>(initialUrlFilters.agents);
+  const [selectedChannels, setSelectedChannels] = useState<string[]>(initialUrlFilters.channels);
+  const [selectedStatuses, setSelectedStatuses] = useState<StepStatus[]>(initialUrlFilters.statuses);
+  const [timeWindow, setTimeWindow] = useState<TimeWindow>(initialUrlFilters.timeWindow);
+  const [search, setSearch] = useState(initialUrlFilters.search);
+  const [showArchived, setShowArchived] = useState(initialUrlFilters.showArchived);
+  const [pinnedOnly, setPinnedOnly] = useState(initialUrlFilters.pinnedOnly);
+  const [starredOnly, setStarredOnly] = useState(initialUrlFilters.starredOnly);
+  const [milestoneOnly, setMilestoneOnly] = useState(initialUrlFilters.milestoneOnly);
   const [pinnedFirst, setPinnedFirst] = useState(true);
+
+  useEffect(() => {
+    writeUrlFilterState({
+      agents: selectedAgents,
+      channels: selectedChannels,
+      statuses: selectedStatuses,
+      timeWindow,
+      search,
+      milestoneOnly,
+      pinnedOnly,
+      starredOnly,
+      showArchived,
+    });
+  }, [
+    selectedAgents,
+    selectedChannels,
+    selectedStatuses,
+    timeWindow,
+    search,
+    milestoneOnly,
+    pinnedOnly,
+    starredOnly,
+    showArchived,
+  ]);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
@@ -695,294 +709,37 @@ export default function App() {
         className={`flex ${WIDTH_CONTAINER_CLASS[pageWidth]}`}
         style={pageWidth === 'custom' ? { maxWidth: `${customWidthPx}px` } : undefined}
       >
-        {/* Mobile Sidebar Backdrop */}
-        {sidebarOpen && (
-          <div
-            className="fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-xs md:hidden"
-            onClick={() => setSidebarOpen(false)}
-            aria-hidden="true"
-          />
-        )}
-
-        {/* Sidebar (Accordion + Mobile Slide-Over Drawer) */}
-        {sidebarOpen && (
-          <aside className="fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] shrink-0 overflow-y-auto border-r border-slate-200 bg-white p-4 shadow-xl md:static md:z-auto md:w-64 md:bg-white/70 md:shadow-none dark:border-slate-800 dark:bg-slate-900 dark:md:bg-slate-900/50">
-            <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2.5 md:hidden dark:border-slate-800">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Filters &amp; Views
-              </span>
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(false)}
-                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
-                aria-label="Close sidebar"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              {/* Agents Accordion */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => toggleSection('agents')}
-                  className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  <span>Agents ({uniqueAgents.length})</span>
-                  {openSections.agents ? (
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  )}
-                </button>
-                {openSections.agents && (
-                  <div className="space-y-1">
-                    {uniqueAgents.length === 0 ? (
-                      <div className="text-xs text-slate-400">No agents yet</div>
-                    ) : (
-                      uniqueAgents.map((agent) => {
-                        const active = selectedAgents.includes(agent);
-                        return (
-                          <button
-                            key={agent}
-                            type="button"
-                            onClick={() => toggleFilter(selectedAgents, agent, setSelectedAgents)}
-                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
-                              active
-                                ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                                : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                            }`}
-                          >
-                            <span className="truncate">{agent}</span>
-                            <span className="text-[11px] text-slate-400">
-                              {posts.filter((p) => p.agent === agent).length}
-                            </span>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Channels Accordion */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => toggleSection('channels')}
-                  className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  <span>Channels ({uniqueChannels.length})</span>
-                  {openSections.channels ? (
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  )}
-                </button>
-                {openSections.channels && (
-                  <div className="space-y-1">
-                    {uniqueChannels.length === 0 ? (
-                      <div className="text-xs text-slate-400">No channels yet</div>
-                    ) : (
-                      uniqueChannels.map((ch) => {
-                        const active = selectedChannels.includes(ch);
-                        return (
-                          <button
-                            key={ch}
-                            type="button"
-                            onClick={() => toggleFilter(selectedChannels, ch, setSelectedChannels)}
-                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 font-mono text-xs cursor-pointer ${
-                              active
-                                ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                                : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                            }`}
-                          >
-                            <span className="truncate">#{ch}</span>
-                            <span className="text-[11px] text-slate-400">
-                              {posts.filter((p) => p.channel === ch).length}
-                            </span>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Statuses Accordion */}
-              {uniqueStatuses.length > 0 && (
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => toggleSection('statuses')}
-                    className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                  >
-                    <span>Statuses ({uniqueStatuses.length})</span>
-                    {openSections.statuses ? (
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    ) : (
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                  {openSections.statuses && (
-                    <div className="space-y-1">
-                      {uniqueStatuses.map((st) => {
-                        const active = selectedStatuses.includes(st);
-                        const meta = STATUS_META[st] || STATUS_META.note;
-                        return (
-                          <button
-                            key={st}
-                            type="button"
-                            onClick={() => toggleFilter(selectedStatuses, st, setSelectedStatuses)}
-                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
-                              active
-                                ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                                : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                            }`}
-                          >
-                            <span className="flex items-center gap-2 truncate">
-                              <span className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`} />
-                              {meta.label}
-                            </span>
-                            <span className="text-[11px] text-slate-400">
-                              {posts.filter((p) => p.status === st).length}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Quick Views Accordion */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => toggleSection('quickViews')}
-                  className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  <span>Quick Views</span>
-                  {openSections.quickViews ? (
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  )}
-                </button>
-                {openSections.quickViews && (
-                  <div className="space-y-1">
-                    <button
-                      type="button"
-                      onClick={() => setMilestoneOnly((v) => !v)}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
-                        milestoneOnly
-                          ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <Flag className="h-3.5 w-3.5 text-amber-500" />
-                        Milestones
-                      </span>
-                      <span className="text-[11px] text-slate-400">
-                        {posts.filter((p) => p.milestone && (showArchived || !p.archived)).length}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPinnedOnly((v) => !v)}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
-                        pinnedOnly
-                          ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <Pin className="h-3.5 w-3.5 text-indigo-500" />
-                        Pinned
-                      </span>
-                      <span className="text-[11px] text-slate-400">
-                        {posts.filter((p) => p.pinned && (showArchived || !p.archived)).length}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setStarredOnly((v) => !v)}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
-                        starredOnly
-                          ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <Star className="h-3.5 w-3.5 text-amber-400" />
-                        Starred
-                      </span>
-                      <span className="text-[11px] text-slate-400">
-                        {posts.filter((p) => p.starred && (showArchived || !p.archived)).length}
-                      </span>
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Options Accordion */}
-              <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => toggleSection('options')}
-                  className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  <span>Options</span>
-                  {openSections.options ? (
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  )}
-                </button>
-                {openSections.options && (
-                  <div>
-                    <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={pinnedFirst}
-                        onChange={(e) => setPinnedFirst(e.target.checked)}
-                        className="rounded border-slate-300 text-indigo-600"
-                      />
-                      Pin pinned posts to top
-                    </label>
-
-                    <label className="mt-2 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={showArchived}
-                        onChange={(e) => setShowArchived(e.target.checked)}
-                        className="rounded border-slate-300 text-indigo-600"
-                      />
-                      Show archived posts
-                    </label>
-
-                    {posts.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (window.confirm('Clear all posts from the Relay feed?')) {
-                            void clearFeed();
-                          }
-                        }}
-                        className="mt-3 inline-flex items-center gap-1.5 text-xs text-rose-600 hover:text-rose-700 dark:text-rose-400 cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Clear Feed
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </aside>
-        )}
+        <WorkspaceSidebar
+          open={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+          posts={posts}
+          uniqueAgents={uniqueAgents}
+          uniqueChannels={uniqueChannels}
+          uniqueStatuses={uniqueStatuses}
+          selectedAgents={selectedAgents}
+          selectedChannels={selectedChannels}
+          selectedStatuses={selectedStatuses}
+          onToggleAgent={(agent) => toggleFilter(selectedAgents, agent, setSelectedAgents)}
+          onToggleChannel={(ch) => toggleFilter(selectedChannels, ch, setSelectedChannels)}
+          onToggleStatus={(st) => toggleFilter(selectedStatuses, st, setSelectedStatuses)}
+          milestoneOnly={milestoneOnly}
+          onToggleMilestoneOnly={() => setMilestoneOnly((v) => !v)}
+          pinnedOnly={pinnedOnly}
+          onTogglePinnedOnly={() => setPinnedOnly((v) => !v)}
+          starredOnly={starredOnly}
+          onToggleStarredOnly={() => setStarredOnly((v) => !v)}
+          pinnedFirst={pinnedFirst}
+          onChangePinnedFirst={setPinnedFirst}
+          showArchived={showArchived}
+          onChangeShowArchived={setShowArchived}
+          openSections={openSections}
+          onToggleSection={toggleSection}
+          onClearFeed={() => {
+            if (window.confirm('Clear all posts from the Relay feed?')) {
+              void clearFeed();
+            }
+          }}
+        />
 
         {/* Main Content */}
         <main
@@ -1025,172 +782,42 @@ export default function App() {
                 />
               )}
 
-              {/* Stream Toolbar */}
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-[200px] flex-1">
-                  <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-slate-400" />
-                  <input
-                    ref={searchInputRef}
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search steps, agents, #channels, or press /..."
-                    className="h-8.5 w-full rounded-lg border border-slate-200 bg-white pr-3 pl-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
-                  />
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <Filter className="h-3.5 w-3.5 text-slate-400" />
-                  <select
-                    value={timeWindow}
-                    onChange={(e) => setTimeWindow(e.target.value as TimeWindow)}
-                    className="h-8.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
-                  >
-                    <option value="all">All time</option>
-                    <option value="5m">Last 5m</option>
-                    <option value="15m">Last 15m</option>
-                    <option value="1h">Last 1h</option>
-                    <option value="6h">Last 6h</option>
-                    <option value="24h">Last 24h</option>
-                    <option value="7d">Last 7d</option>
-                  </select>
-                </div>
-
-                <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-800 dark:bg-slate-900">
-                  <button
-                    type="button"
-                    onClick={() => setStreamView('cards')}
-                    title="Card View"
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium cursor-pointer ${
-                      streamView === 'cards'
-                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
-                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    <LayoutGrid className="h-3.5 w-3.5" />
-                    <span className="max-sm:hidden">Cards</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStreamView('table')}
-                    title="Table View"
-                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium cursor-pointer ${
-                      streamView === 'table'
-                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
-                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    <Table2 className="h-3.5 w-3.5" />
-                    <span className="max-sm:hidden">Table</span>
-                  </button>
-                </div>
-
-                <Button
-                  variant={milestoneOnly ? 'primary' : 'secondary'}
-                  onClick={() => setMilestoneOnly((v) => !v)}
-                  title="Toggle Milestones Only"
-                >
-                  <Flag className="h-3.5 w-3.5" />
-                  <span className="max-sm:hidden">Milestones</span>
-                </Button>
-
-                {filteredPosts.length > 0 && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      const pageIds = paginatedPosts.map((p) => p.id);
-                      const allSelected =
-                        pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
-                      if (allSelected) {
-                        setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
-                      } else {
-                        setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
-                      }
-                    }}
-                    title="Select or deselect visible page"
-                  >
-                    <CheckSquare className="h-3.5 w-3.5" />
-                    <span className="max-md:hidden">Select</span>
-                  </Button>
-                )}
-
-                <Button
-                  variant={composerOpen ? 'primary' : 'secondary'}
-                  onClick={() => setComposerOpen((v) => !v)}
-                >
-                  <MessageSquarePlus className="h-3.5 w-3.5" />
-                  {composerOpen ? 'Hide Composer' : 'Compose'}
-                </Button>
-              </div>
-
-              {/* Active Filter Chips */}
-              {hasFilters && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {selectedAgents.map((a) => (
-                    <button
-                      key={`a-${a}`}
-                      type="button"
-                      onClick={() => toggleFilter(selectedAgents, a, setSelectedAgents)}
-                      className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 cursor-pointer"
-                    >
-                      agent: {a} <X className="h-3 w-3" />
-                    </button>
-                  ))}
-                  {selectedChannels.map((c) => (
-                    <button
-                      key={`c-${c}`}
-                      type="button"
-                      onClick={() => toggleFilter(selectedChannels, c, setSelectedChannels)}
-                      className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-0.5 font-mono text-xs text-slate-800 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
-                    >
-                      #{c} <X className="h-3 w-3" />
-                    </button>
-                  ))}
-                  {milestoneOnly && (
-                    <button
-                      type="button"
-                      onClick={() => setMilestoneOnly(false)}
-                      className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950/70 dark:text-amber-300 cursor-pointer"
-                    >
-                      <Flag className="h-3 w-3" /> Milestones <X className="h-3 w-3" />
-                    </button>
-                  )}
-                  {pinnedOnly && (
-                    <button
-                      type="button"
-                      onClick={() => setPinnedOnly(false)}
-                      className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 cursor-pointer"
-                    >
-                      <Pin className="h-3 w-3" /> Pinned <X className="h-3 w-3" />
-                    </button>
-                  )}
-                  {starredOnly && (
-                    <button
-                      type="button"
-                      onClick={() => setStarredOnly(false)}
-                      className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950/70 dark:text-amber-300 cursor-pointer"
-                    >
-                      <Star className="h-3 w-3" /> Starred <X className="h-3 w-3" />
-                    </button>
-                  )}
-                  {selectedStatuses.map((st) => (
-                    <button
-                      key={`s-${st}`}
-                      type="button"
-                      onClick={() => toggleFilter(selectedStatuses, st, setSelectedStatuses)}
-                      className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-800 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
-                    >
-                      {STATUS_META[st]?.label || st} <X className="h-3 w-3" />
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
-                  >
-                    Clear all
-                  </button>
-                </div>
-              )}
+              <StreamToolbar
+                searchInputRef={searchInputRef}
+                search={search}
+                onChangeSearch={setSearch}
+                timeWindow={timeWindow}
+                onChangeTimeWindow={setTimeWindow}
+                streamView={streamView}
+                onChangeStreamView={setStreamView}
+                milestoneOnly={milestoneOnly}
+                onToggleMilestoneOnly={() => setMilestoneOnly((v) => !v)}
+                pinnedOnly={pinnedOnly}
+                onClearPinnedOnly={() => setPinnedOnly(false)}
+                starredOnly={starredOnly}
+                onClearStarredOnly={() => setStarredOnly(false)}
+                selectedAgents={selectedAgents}
+                onToggleAgent={(a) => toggleFilter(selectedAgents, a, setSelectedAgents)}
+                selectedChannels={selectedChannels}
+                onToggleChannel={(c) => toggleFilter(selectedChannels, c, setSelectedChannels)}
+                selectedStatuses={selectedStatuses}
+                onToggleStatus={(st) => toggleFilter(selectedStatuses, st, setSelectedStatuses)}
+                hasItems={filteredPosts.length > 0}
+                onToggleSelectPage={() => {
+                  const pageIds = paginatedPosts.map((p) => p.id);
+                  const allSelected =
+                    pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
+                  if (allSelected) {
+                    setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
+                  } else {
+                    setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+                  }
+                }}
+                composerOpen={composerOpen}
+                onToggleComposer={() => setComposerOpen((v) => !v)}
+                hasFilters={hasFilters}
+                onClearFilters={clearFilters}
+              />
 
               {composerOpen && (
                 <PostComposer
