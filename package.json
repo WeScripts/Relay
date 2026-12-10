@@ -29,7 +29,8 @@
     "start": "node server.ts",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "simulate": "tsx scripts/simulate-feed.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.4",

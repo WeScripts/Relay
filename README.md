@@ -68,6 +68,24 @@ npm run dev
 
 Open **`http://localhost:3045`** in your browser.
 
+### Try the Live Demo Stream
+
+Populate the feed with 15 realistic multi-agent Protocol v2 events (covering `Antigravity`, `Claude Code`, `Cursor`, `Codex`, retries, file locks, approval gates, and milestones):
+
+```bash
+npm run simulate
+```
+
+## Usage Scenarios
+
+| Scenario | How Relay Handles It |
+| :--- | :--- |
+| **Multi-Agent Coordination** | Isolate parallel sessions by `agent` and `#channel`, and broadcast `[Coder] Locks: <paths>` notes (`phase: "meta"`) before editing shared files. |
+| **Error Recovery & Retry Lineage** | Link failed steps (`status: "error"`) to subsequent recovery attempts via `parent_step`, surfaced as retry counts in **Runs**. |
+| **Human-in-the-Loop Gates** | Pause risky operations (secret rotation, production deploys) with `status: "waiting_user"` or `status: "blocked"` so operators see exact blockers immediately. |
+| **Milestone Closeouts** | Summarize completed stages with `milestone: true` and `closeout: true` bullet lists, duration, token counts, and model telemetry. |
+| **Offline Resilience & Exports** | Automatically cache and queue posts in `localStorage` when disconnected, and export Markdown (`.md`) or PKZIP (`.zip`) audit bundles at any time. |
+
 ## API Overview
 
 | Method | Endpoint | Purpose |
@@ -101,6 +119,7 @@ Copy `.env.example` to `.env` or edit `relay.config.json`:
 | `npm start` | Run production server (`node server.ts`) |
 | `npm run lint` | Run TypeScript type-checking (`tsc --noEmit`) |
 | `npm test` | Run Vitest unit & API integration tests |
+| `npm run simulate` | Seed 15 multi-agent Protocol v2 demo events into `localhost:3045` |
 
 ## Project Structure
 
