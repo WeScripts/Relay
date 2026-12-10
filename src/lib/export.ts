@@ -12,6 +12,11 @@ export function buildJsonExport(posts: FeedPost[]): string {
   return JSON.stringify(posts, null, 2);
 }
 
+/** Builds newline-delimited JSON (NDJSON / JSONL) for streaming pipelines and CLI tools. */
+export function buildNdjsonExport(posts: FeedPost[]): string {
+  return posts.map((p) => JSON.stringify(p)).join('\n');
+}
+
 export function buildCsvExport(posts: FeedPost[]): string {
   const headers = [
     'id',
