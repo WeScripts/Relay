@@ -4,6 +4,7 @@ const OFFLINE_FEED_KEY = 'relay_offline_feed_v1';
 const PENDING_SYNC_KEY = 'relay_pending_sync_v1';
 const API_TOKEN_KEY = 'relay_api_token';
 
+/** Thrown when the Relay API rejects a request due to missing or invalid `RELAY_API_KEY`. */
 export class UnauthorizedError extends Error {
   constructor(message = 'Unauthorized') {
     super(message);
@@ -11,6 +12,7 @@ export class UnauthorizedError extends Error {
   }
 }
 
+/** Reads the persisted API token from `localStorage`, if available. */
 export function getStoredApiToken(): string {
   try {
     return localStorage.getItem(API_TOKEN_KEY) || '';
@@ -19,6 +21,7 @@ export function getStoredApiToken(): string {
   }
 }
 
+/** Saves or clears the API token in `localStorage`. */
 export function setStoredApiToken(token: string) {
   try {
     if (token.trim()) {
@@ -31,6 +34,7 @@ export function setStoredApiToken(token: string) {
   }
 }
 
+/** Reads cached feed posts from `localStorage` for offline fallback. */
 export function readOfflinePosts(): FeedPost[] {
   try {
     const raw = localStorage.getItem(OFFLINE_FEED_KEY);
@@ -42,6 +46,7 @@ export function readOfflinePosts(): FeedPost[] {
   }
 }
 
+/** Persists feed posts to `localStorage`, trimming if storage quota is exceeded. */
 export function writeOfflinePosts(posts: FeedPost[]) {
   try {
     localStorage.setItem(OFFLINE_FEED_KEY, JSON.stringify(posts.slice(0, 500)));

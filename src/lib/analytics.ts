@@ -1,6 +1,7 @@
 import type { AgentVelocityStat, ChannelRun, FeedPost, TimeWindow } from '../types';
 import { TIME_WINDOW_MS } from './status';
 
+/** Filters feed posts to those created within the selected relative `TimeWindow`. */
 export function filterPostsByWindow(posts: FeedPost[], window: TimeWindow, nowMs = Date.now()): FeedPost[] {
   const span = TIME_WINDOW_MS[window];
   if (!span) return posts;
@@ -11,6 +12,7 @@ export function filterPostsByWindow(posts: FeedPost[], window: TimeWindow, nowMs
   });
 }
 
+/** Groups non-archived posts by channel and summarizes step counts, retries, and duration. */
 export function computeChannelRuns(posts: FeedPost[]): ChannelRun[] {
   const byChannel = new Map<string, FeedPost[]>();
   for (const post of posts) {
@@ -52,6 +54,7 @@ export function computeChannelRuns(posts: FeedPost[]): ChannelRun[] {
   return runs.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 }
 
+/** Computes per-agent throughput, error counts, token totals, and activity sparklines. */
 export function computeAgentVelocity(posts: FeedPost[], bucketCount = 12): AgentVelocityStat[] {
   const byAgent = new Map<string, FeedPost[]>();
   for (const post of posts) {

@@ -11,6 +11,7 @@ import {
   updatePost,
 } from '../lib/feedClient';
 
+/** Inserts or replaces a post while keeping the feed sorted newest-first by `created_at`. */
 function insertPostChronologically(list: FeedPost[], post: FeedPost): FeedPost[] {
   const filtered = list.filter((p) => p.id !== post.id);
   return [post, ...filtered].sort(
@@ -18,6 +19,10 @@ function insertPostChronologically(list: FeedPost[], post: FeedPost): FeedPost[]
   );
 }
 
+/**
+ * React hook managing the live Relay feed, SSE connection (`/api/stream`),
+ * auto-refresh pause/queueing, offline cache fallback, and post mutations.
+ */
 export function useFeedStream() {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [loading, setLoading] = useState(true);

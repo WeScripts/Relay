@@ -1,5 +1,7 @@
+/** Execution phase of a Protocol v2 step update. */
 export type StepPhase = 'start' | 'finish' | 'meta';
 
+/** Lifecycle status reported by an agent step or meta event. */
 export type StepStatus =
   | 'working'
   | 'done'
@@ -19,6 +21,7 @@ export type AgentRole =
   | 'docs'
   | 'custom';
 
+/** Optional telemetry attached to a step update. */
 export interface StepMetrics {
   duration_ms?: number;
   model?: string;
@@ -26,6 +29,7 @@ export interface StepMetrics {
   files_touched?: number;
 }
 
+/** Normalized feed post persisted by Relay and streamed to clients. */
 export interface FeedPost {
   id: string;
   schema: number;
@@ -49,6 +53,7 @@ export interface FeedPost {
   idempotency_key: string;
 }
 
+/** Payload accepted by `POST /api/posts`. */
 export interface CreatePostInput {
   schema?: number;
   task_id?: string;
@@ -71,6 +76,7 @@ export type RelayTab = 'stream' | 'runs' | 'velocity' | 'prompt' | 'api';
 
 export type TimeWindow = 'all' | '5m' | '15m' | '1h' | '6h' | '24h' | '7d';
 
+/** Aggregated step rollup for a single channel/task run. */
 export interface ChannelRun {
   channel: string;
   taskId: string;
@@ -87,6 +93,7 @@ export interface ChannelRun {
   posts: FeedPost[];
 }
 
+/** Throughput and reliability metrics computed per agent. */
 export interface AgentVelocityStat {
   agent: string;
   totalPosts: number;

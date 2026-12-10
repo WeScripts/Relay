@@ -1,13 +1,21 @@
 # Relay — AI Coding Agent Monitor & Step Journal
 
+[![CI](https://github.com/WeScripts/Relay/actions/workflows/ci.yml/badge.svg)](https://github.com/WeScripts/Relay/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6.svg)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev/)
+
 A protocol-driven, tool-agnostic AI coding agent monitor, real-time step journal, SSE stream, and velocity dashboard.
 
-## Features
+---
 
-- **Protocol-Driven & Tool-Agnostic (`POST /api/posts`)**: Works with any AI coding tool (`Antigravity`, `Claude Code`, `Cursor`, `Codex`, `Windsurf`, custom scripts) via a copy-paste **Start-of-Chat Prompt**.
+## Key Features
+
+- **Protocol-Driven & Tool-Agnostic (`POST /api/posts`)**: Works with any AI coding tool (`Antigravity`, `Claude Code`, `Cursor`, `Codex`, `Windsurf`, or custom scripts) via a copy-paste **Start-of-Chat Prompt**.
 - **Live SSE Step Journal**: Real-time stream (`GET /api/stream`) with an **Auto-refresh: Live / Paused** toggle, semantic token highlighting (`[Role]`, file paths, `/api/...` routes, HTTP codes, status keywords), and collapsible long updates.
 - **Multi-Agent & Channel Tracking**: Isolate concurrent AI sessions by `agent` and `#channel`, inspect task rollups in **Runs**, and compare throughput/error rates in **Velocity**.
-- **Offline-Resilient**: Automatically caches and queues updates in `localStorage` if the local server stops or when deployed statically.
+- **Built-in Secret Redaction**: Automatically scrubs `Bearer` tokens, API keys, and basic-auth credentials before persisting or broadcasting updates.
+- **Offline-Resilient**: Automatically caches and queues updates in `localStorage` when the local server stops or when deployed statically.
 - **Zero-Dependency Exports**: Instant client-side **Markdown (`.md`)** and **PKZIP (`.zip`)** bundle exports (`relay-summary.md`, `posts.json`, `posts.csv`, `channels/*.md`).
 
 ## Quick Start
@@ -19,19 +27,62 @@ npm run dev
 
 Open **`http://localhost:3045`** in your browser.
 
-## Verification
+## API Overview
 
-```bash
-npm run lint
-npm test
-npm run build
-```
+| Method | Endpoint | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | Server health and post count |
+| `GET` | `/api/posts` | List persisted feed posts (supports filtering) |
+| `POST` | `/api/posts` | Publish a structured Protocol v2 step update |
+| `GET` | `/api/post` | Query-string fallback for lightweight `note` updates |
+| `PATCH` | `/api/posts/:id` | Pin, star, or archive an existing post |
+| `DELETE` | `/api/posts/:id` | Delete a single post |
+| `GET` | `/api/stream` | Server-Sent Events (SSE) live update stream |
 
 ## Configuration
 
-Copy `.env.example` to `.env` (or edit `relay.config.json`) to customize `PORT` (`3045`), `HOST` (`0.0.0.0`), `RELAY_DATA_FILE` (`data/feed.json`), `RELAY_MAX_POSTS` (`500`), and optional `RELAY_API_KEY`.
+Copy `.env.example` to `.env` or edit `relay.config.json`:
+
+| Variable | Config Key | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `PORT` | `port` | `3045` | HTTP & UI server port |
+| `HOST` | `host` | `0.0.0.0` | Bind address |
+| `RELAY_DATA_FILE` | `dataFile` | `data/feed.json` | JSON persistence path |
+| `RELAY_MAX_POSTS` | `maxPosts` | `500` | Maximum retained posts |
+| `RELAY_API_KEY` | — | *(unset)* | Optional bearer/header API key |
+
+## Scripts
+
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` | Start Express + Vite dev server (`tsx server.ts`) |
+| `npm run build` | Build production frontend bundle to `dist/` |
+| `npm start` | Run production server (`node server.ts`) |
+| `npm run lint` | Run TypeScript type-checking (`tsc --noEmit`) |
+| `npm test` | Run Vitest unit & API integration tests |
+
+## Project Structure
+
+```text
+Relay/
+├── .github/                 # CI workflow, issue & PR templates
+├── src/
+│   ├── components/ui/       # Reusable UI primitives (Button, Card, Modal, Drawer, etc.)
+│   ├── features/            # Feed, Runs, Velocity, Prompt, Auth, and API Guide panels
+│   ├── hooks/               # SSE stream & feed state hook (useFeedStream)
+│   ├── lib/                 # Analytics, export (MD/ZIP), highlighting, status helpers
+│   └── types.ts             # Shared Protocol v2 & UI TypeScript types
+├── server.ts                # Express API, SSE broadcaster, secret redaction, persistence
+├── server.test.ts           # Supertest API integration tests
+├── relay.config.json        # Default server configuration
+└── package.json
+```
+
+## Contributing & Security
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and PR guidelines.
+- Review [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md) for community and vulnerability reporting standards.
 
 ## License
 
 [MIT](LICENSE)
-

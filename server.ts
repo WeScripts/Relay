@@ -10,6 +10,7 @@ dotenv.config();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+/** Runtime configuration resolved from environment variables and `relay.config.json`. */
 export interface RelayConfig {
   port: number;
   host: string;
@@ -18,6 +19,10 @@ export interface RelayConfig {
   apiKey?: string;
 }
 
+/**
+ * Loads Relay server configuration, giving environment variables precedence
+ * over `relay.config.json` defaults.
+ */
 export function loadConfig(): RelayConfig {
   const configPath = path.resolve(__dirname, 'relay.config.json');
   let fileConfig: Partial<RelayConfig> = {};
@@ -50,6 +55,10 @@ const VALID_STATUSES = new Set<StepStatus>([
   'note',
 ]);
 
+/**
+ * Scrubs common secret patterns (Bearer tokens, API keys, inline credentials,
+ * and basic-auth URLs) before posts are persisted or broadcast.
+ */
 export function redactSecrets(input: string): string {
   return input
     .replace(/(Bearer\s+)[A-Za-z0-9._\-+=]+/gi, '$1[REDACTED]')
@@ -62,11 +71,13 @@ export function redactSecrets(input: string): string {
     .replace(/(https?:\/\/)([^:\s/@]+):([^@\s/]+)@/gi, '$1[REDACTED]:[REDACTED]@');
 }
 
+/** Normalizes incoming text, replaces replacement chars, redacts secrets, and caps length. */
 export function sanitizeText(input: unknown): string {
   if (typeof input !== 'string') return '';
   return redactSecrets(input.replace(/\uFFFD+/g, ' · ')).slice(0, 10000);
 }
 
+/** Converts an arbitrary string into a URL-safe lowercase slug. */
 export function normalizeSlug(value: unknown, fallback: string): string {
   if (typeof value !== 'string') return fallback;
   const cleaned = value
@@ -77,12 +88,17 @@ export function normalizeSlug(value: unknown, fallback: string): string {
   return cleaned || fallback;
 }
 
+/** Optional overrides for constructing an isolated Relay Express app (used in tests). */
 export interface ApiAppOptions {
   dataFile?: string;
   maxPosts?: number;
   apiKey?: string;
 }
 
+/**
+ * Creates and configures the Relay Express application with JSON persistence,
+ * SSE live streaming (`/api/stream`), optional Bearer/header auth, and CRUD endpoints.
+ */
 export function createApiApp(options: ApiAppOptions = {}) {
   const config = loadConfig();
   const dataFile = path.resolve(__dirname, options.dataFile ?? config.dataFile);
