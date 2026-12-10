@@ -2,6 +2,9 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Archive,
+  CheckSquare,
+  ChevronLeft,
+  ChevronRight,
   Command,
   Download,
   FileText,
@@ -71,6 +74,7 @@ const WIDTH_KEY = 'relay_page_width_v1';
 const CUSTOM_WIDTH_KEY = 'relay_custom_width_px_v1';
 const DENSITY_KEY = 'relay_density_v1';
 const VELOCITY_STRIP_KEY = 'relay_velocity_strip_v1';
+const PAGE_SIZE_KEY = 'relay_page_size_v1';
 
 const WIDTH_CONTAINER_CLASS: Record<PageWidthMode, string> = {
   standard: 'mx-auto w-full max-w-7xl',
@@ -189,6 +193,16 @@ export default function App() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
   const [inspectedPost, setInspectedPost] = useState<FeedPost | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(() => {
+    try {
+      const raw = Number(localStorage.getItem(PAGE_SIZE_KEY));
+      if (raw === 0 || raw === 20 || raw === 50 || raw === 100) return raw;
+    } catch {
+      // ignore
+    }
+    return 20;
+  });
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -231,10 +245,11 @@ export default function App() {
       localStorage.setItem(CUSTOM_WIDTH_KEY, String(customWidthPx));
       localStorage.setItem(DENSITY_KEY, density);
       localStorage.setItem(VELOCITY_STRIP_KEY, String(showVelocityStrip));
+      localStorage.setItem(PAGE_SIZE_KEY, String(pageSize));
     } catch {
       // ignore
     }
-  }, [pageWidth, customWidthPx, density, showVelocityStrip]);
+  }, [pageWidth, customWidthPx, density, showVelocityStrip, pageSize]);
 
   const toggleTheme = () => {
     setThemeMode((prev) => (prev === 'light' ? 'dark' : 'light'));
@@ -294,6 +309,29 @@ export default function App() {
     selectedAgents,
     selectedChannels,
     selectedStatuses,
+  ]);
+
+  const totalPages = pageSize === 0 ? 1 : Math.max(1, Math.ceil(filteredPosts.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedPosts = useMemo(() => {
+    if (pageSize === 0) return filteredPosts;
+    const start = (safePage - 1) * pageSize;
+    return filteredPosts.slice(start, start + pageSize);
+  }, [filteredPosts, pageSize, safePage]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [
+    timeWindow,
+    search,
+    showArchived,
+    pinnedOnly,
+    starredOnly,
+    milestoneOnly,
+    selectedAgents,
+    selectedChannels,
+    selectedStatuses,
+    pageSize,
   ]);
 
   const runs = useMemo(() => computeChannelRuns(posts), [posts]);
@@ -807,6 +845,35 @@ export default function App() {
                 </div>
 
                 <Button
+                  variant={milestoneOnly ? 'primary' : 'secondary'}
+                  onClick={() => setMilestoneOnly((v) => !v)}
+                  title="Toggle Milestones Only"
+                >
+                  <Flag className="h-3.5 w-3.5" />
+                  <span className="max-sm:hidden">Milestones</span>
+                </Button>
+
+                {filteredPosts.length > 0 && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      const pageIds = paginatedPosts.map((p) => p.id);
+                      const allSelected =
+                        pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
+                      if (allSelected) {
+                        setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
+                      } else {
+                        setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+                      }
+                    }}
+                    title="Select or deselect visible page"
+                  >
+                    <CheckSquare className="h-3.5 w-3.5" />
+                    <span className="max-md:hidden">Select</span>
+                  </Button>
+                )}
+
+                <Button
                   variant={composerOpen ? 'primary' : 'secondary'}
                   onClick={() => setComposerOpen((v) => !v)}
                 >
@@ -896,9 +963,20 @@ export default function App() {
               {/* Bulk Actions Bar */}
               {selectedIds.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3.5 py-2 text-xs dark:border-indigo-900 dark:bg-indigo-950/50">
-                  <span className="font-semibold text-indigo-800 dark:text-indigo-200">
-                    {selectedIds.length} selected
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-indigo-800 dark:text-indigo-200">
+                      {selectedIds.length} selected
+                    </span>
+                    {selectedIds.length < filteredPosts.length && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedIds(filteredPosts.map((p) => p.id))}
+                        className="text-[11px] font-medium text-indigo-600 underline-offset-2 hover:underline dark:text-indigo-400 cursor-pointer"
+                      >
+                        Select all {filteredPosts.length}
+                      </button>
+                    )}
+                  </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Button
                       onClick={() => batchPatchPosts(selectedIds, { pinned: true })}
@@ -906,14 +984,53 @@ export default function App() {
                       <Pin className="h-3 w-3" /> Pin
                     </Button>
                     <Button
+                      onClick={() => batchPatchPosts(selectedIds, { pinned: false })}
+                    >
+                      Unpin
+                    </Button>
+                    <Button
+                      onClick={() => batchPatchPosts(selectedIds, { starred: true })}
+                    >
+                      <Star className="h-3 w-3" /> Star
+                    </Button>
+                    <Button
                       onClick={() => batchPatchPosts(selectedIds, { milestone: true })}
                     >
                       <Flag className="h-3 w-3" /> Milestone
                     </Button>
                     <Button
-                      onClick={() => batchPatchPosts(selectedIds, { archived: true })}
+                      onClick={() =>
+                        batchPatchPosts(selectedIds, { archived: !showArchived })
+                      }
                     >
-                      <Archive className="h-3 w-3" /> Archive
+                      <Archive className="h-3 w-3" /> {showArchived ? 'Unarchive' : 'Archive'}
+                    </Button>
+                    <Button
+                      onClick={() =>
+                        triggerDownload(
+                          'relay-selected.md',
+                          buildMarkdownExport(exportTargetPosts),
+                          'text/markdown;charset=utf-8'
+                        )
+                      }
+                    >
+                      <FileText className="h-3 w-3" /> MD
+                    </Button>
+                    <Button
+                      variant="danger"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Delete ${selectedIds.length} selected post(s)? This cannot be undone.`
+                          )
+                        ) {
+                          void Promise.all(selectedIds.map((id) => removePost(id))).then(() =>
+                            setSelectedIds([])
+                          );
+                        }
+                      }}
+                    >
+                      <Trash2 className="h-3 w-3" /> Delete
                     </Button>
                     <Button onClick={() => setSelectedIds([])}>Clear</Button>
                   </div>
@@ -943,32 +1060,92 @@ export default function App() {
                   </div>
                 </div>
               ) : (
-                <div className={DENSITY_LIST_GAP[density]}>
-                  {filteredPosts.map((post, index) => (
-                    <TimelineItem
-                      key={post.id}
-                      post={post}
-                      selected={selectedIds.includes(post.id)}
-                      focused={index === focusedIndex}
-                      density={density}
-                      onToggleSelect={(id) =>
-                        setSelectedIds((prev) =>
-                          prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-                        )
-                      }
-                      onInspect={setInspectedPost}
-                      onTogglePin={(p) => void patchPost(p.id, { pinned: !p.pinned })}
-                      onToggleStar={(p) => void patchPost(p.id, { starred: !p.starred })}
-                      onToggleArchive={(p) => void patchPost(p.id, { archived: !p.archived })}
-                      onFilterAgent={(agent) =>
-                        toggleFilter(selectedAgents, agent, setSelectedAgents)
-                      }
-                      onFilterChannel={(channel) =>
-                        toggleFilter(selectedChannels, channel, setSelectedChannels)
-                      }
-                    />
-                  ))}
-                </div>
+                <>
+                  <div className={DENSITY_LIST_GAP[density]}>
+                    {paginatedPosts.map((post, index) => (
+                      <TimelineItem
+                        key={post.id}
+                        post={post}
+                        selected={selectedIds.includes(post.id)}
+                        focused={index === focusedIndex}
+                        density={density}
+                        onToggleSelect={(id) =>
+                          setSelectedIds((prev) =>
+                            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+                          )
+                        }
+                        onInspect={setInspectedPost}
+                        onTogglePin={(p) => void patchPost(p.id, { pinned: !p.pinned })}
+                        onToggleStar={(p) => void patchPost(p.id, { starred: !p.starred })}
+                        onToggleMilestone={(p) =>
+                          void patchPost(p.id, { milestone: !p.milestone })
+                        }
+                        onToggleArchive={(p) => void patchPost(p.id, { archived: !p.archived })}
+                        onFilterAgent={(agent) =>
+                          toggleFilter(selectedAgents, agent, setSelectedAgents)
+                        }
+                        onFilterChannel={(channel) =>
+                          toggleFilter(selectedChannels, channel, setSelectedChannels)
+                        }
+                      />
+                    ))}
+                  </div>
+
+                  {/* Pagination Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-300">
+                    <div className="flex items-center gap-2">
+                      <span>
+                        Showing{' '}
+                        <strong className="font-semibold text-slate-900 dark:text-slate-100">
+                          {pageSize === 0 ? 1 : (safePage - 1) * pageSize + 1}
+                        </strong>
+                        –
+                        <strong className="font-semibold text-slate-900 dark:text-slate-100">
+                          {pageSize === 0
+                            ? filteredPosts.length
+                            : Math.min(safePage * pageSize, filteredPosts.length)}
+                        </strong>{' '}
+                        of{' '}
+                        <strong className="font-semibold text-slate-900 dark:text-slate-100">
+                          {filteredPosts.length}
+                        </strong>
+                      </span>
+                      <select
+                        aria-label="Items per page"
+                        value={pageSize}
+                        onChange={(e) => setPageSize(Number(e.target.value))}
+                        className="h-7 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                      >
+                        <option value={20}>20 / page</option>
+                        <option value={50}>50 / page</option>
+                        <option value={100}>100 / page</option>
+                        <option value={0}>All</option>
+                      </select>
+                    </div>
+
+                    {pageSize !== 0 && totalPages > 1 && (
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          disabled={safePage <= 1}
+                          onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5" />
+                          Prev
+                        </Button>
+                        <span className="px-2 font-mono text-[11px] tabular-nums">
+                          {safePage} / {totalPages}
+                        </span>
+                        <Button
+                          disabled={safePage >= totalPages}
+                          onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        >
+                          Next
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </>
               )}
             </div>
           )}

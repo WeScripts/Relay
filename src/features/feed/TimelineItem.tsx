@@ -15,6 +15,7 @@ interface TimelineItemProps {
   onInspect: (post: FeedPost) => void;
   onTogglePin: (post: FeedPost) => void;
   onToggleStar: (post: FeedPost) => void;
+  onToggleMilestone: (post: FeedPost) => void;
   onToggleArchive: (post: FeedPost) => void;
   onFilterAgent: (agent: string) => void;
   onFilterChannel: (channel: string) => void;
@@ -59,6 +60,7 @@ export function TimelineItem({
   onInspect,
   onTogglePin,
   onToggleStar,
+  onToggleMilestone,
   onToggleArchive,
   onFilterAgent,
   onFilterChannel,
@@ -204,6 +206,16 @@ export function TimelineItem({
                 }`}
               >
                 <Star className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleMilestone(post)}
+                title={post.milestone ? 'Remove milestone flag' : 'Mark as milestone'}
+                className={`rounded p-1 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer ${
+                  post.milestone ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'
+                }`}
+              >
+                <Flag className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
