@@ -134,13 +134,15 @@ Relay/
 │   └── types.ts             # Shared Protocol v2 & UI TypeScript types
 ├── server.ts                # Express API, SSE broadcaster, secret redaction, persistence
 ├── server.test.ts           # Supertest API integration tests
+├── DESIGN.md                # AI-readable design system (awesome-design-md format)
 ├── relay.config.json        # Default server configuration
 └── package.json
 ```
 
-## Contributing & Security
+## Contributing, Design & Security
 
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and PR guidelines.
+- Follow [DESIGN.md](DESIGN.md) (built on [`awesome-design-md`](https://github.com/voltagent/awesome-design-md)) for color tokens, typography, and component rules.
 - Review [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md) for community and vulnerability reporting standards.
 
 ## License
