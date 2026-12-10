@@ -1,6 +1,12 @@
-import { Maximize2, Monitor, Moon, RotateCcw, Sun } from 'lucide-react';
+import { LayoutGrid, Maximize2, Monitor, Moon, RotateCcw, Sun, Table2 } from 'lucide-react';
 import { Button, Modal } from '../../components/ui';
-import type { PageWidthMode, StreamDensity, ThemeMode } from '../../types';
+import type {
+  PageWidthMode,
+  StreamDensity,
+  StreamFontSize,
+  StreamViewMode,
+  ThemeMode,
+} from '../../types';
 
 interface DisplaySettingsModalProps {
   open: boolean;
@@ -13,6 +19,12 @@ interface DisplaySettingsModalProps {
   onChangeCustomWidthPx: (px: number) => void;
   density: StreamDensity;
   onChangeDensity: (density: StreamDensity) => void;
+  streamView: StreamViewMode;
+  onChangeStreamView: (view: StreamViewMode) => void;
+  fontSize: StreamFontSize;
+  onChangeFontSize: (size: StreamFontSize) => void;
+  colorCodedCards: boolean;
+  onChangeColorCodedCards: (enabled: boolean) => void;
   showVelocityStrip: boolean;
   onChangeShowVelocityStrip: (show: boolean) => void;
   onResetDefaults: () => void;
@@ -27,15 +39,22 @@ const WIDTH_OPTIONS: { value: PageWidthMode; label: string; hint: string }[] = [
 ];
 
 const DENSITY_OPTIONS: { value: StreamDensity; label: string; hint: string }[] = [
-  { value: 'tight', label: 'Tight', hint: 'Max items per screen' },
-  { value: 'cozy', label: 'Cozy', hint: 'Compact & balanced' },
-  { value: 'normal', label: 'Normal', hint: 'Default spacing' },
-  { value: 'relaxed', label: 'Relaxed', hint: 'Extra breathing room' },
+  { value: 'tight', label: 'Tight', hint: 'Max items' },
+  { value: 'cozy', label: 'Cozy', hint: 'Compact' },
+  { value: 'normal', label: 'Normal', hint: 'Default' },
+  { value: 'relaxed', label: 'Relaxed', hint: 'Spacious' },
+];
+
+const FONT_SIZE_OPTIONS: { value: StreamFontSize; label: string; hint: string }[] = [
+  { value: 'xs', label: 'XS', hint: '11.5px' },
+  { value: 'sm', label: 'SM', hint: '13px (Default)' },
+  { value: 'base', label: 'MD', hint: '14.5px' },
+  { value: 'lg', label: 'LG', hint: '16px' },
 ];
 
 /**
  * Modal for configuring Relay's theme (dark default, light, system),
- * page width (standard, wide, full, unlimited, or custom px), and stream density.
+ * page width, stream layout (cards/table), density, font size, and card color coding.
  */
 export function DisplaySettingsModal({
   open,
@@ -48,16 +67,22 @@ export function DisplaySettingsModal({
   onChangeCustomWidthPx,
   density,
   onChangeDensity,
+  streamView,
+  onChangeStreamView,
+  fontSize,
+  onChangeFontSize,
+  colorCodedCards,
+  onChangeColorCodedCards,
   showVelocityStrip,
   onChangeShowVelocityStrip,
   onResetDefaults,
 }: DisplaySettingsModalProps) {
   return (
     <Modal open={open} onClose={onClose} title="Display & Stream Settings">
-      <div className="space-y-5">
+      <div className="space-y-4">
         {/* Theme */}
         <div>
-          <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Appearance
           </label>
           <div className="grid grid-cols-3 gap-2">
@@ -88,9 +113,70 @@ export function DisplaySettingsModal({
           </div>
         </div>
 
+        {/* Stream View & Font Size */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Stream Layout
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  ['cards', 'Cards', LayoutGrid],
+                  ['table', 'Table', Table2],
+                ] as const
+              ).map(([view, label, Icon]) => {
+                const active = streamView === view;
+                return (
+                  <button
+                    key={view}
+                    type="button"
+                    onClick={() => onChangeStreamView(view)}
+                    className={`flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-300'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Stream Font Size
+            </label>
+            <div className="grid grid-cols-4 gap-1.5">
+              {FONT_SIZE_OPTIONS.map((opt) => {
+                const active = fontSize === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => onChangeFontSize(opt.value)}
+                    title={opt.hint}
+                    className={`flex flex-col items-center rounded-lg border px-1.5 py-1.5 text-center transition-colors cursor-pointer ${
+                      active
+                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-300'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="text-xs font-semibold">{opt.label}</span>
+                    <span className="text-[10px] opacity-75">{opt.hint.split(' ')[0]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
         {/* Page Width */}
         <div>
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-1.5 flex items-center justify-between">
             <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Page Display Width
             </label>
@@ -107,21 +193,21 @@ export function DisplaySettingsModal({
                   key={opt.value}
                   type="button"
                   onClick={() => onChangePageWidth(opt.value)}
-                  className={`flex flex-col items-start rounded-lg border px-3 py-2 text-left transition-colors cursor-pointer ${
+                  className={`flex flex-col items-start rounded-lg border px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
                     active
                       ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-300'
                       : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
                   }`}
                 >
                   <span className="text-xs font-semibold">{opt.label}</span>
-                  <span className="text-[11px] opacity-75">{opt.hint}</span>
+                  <span className="text-[10px] opacity-75">{opt.hint}</span>
                 </button>
               );
             })}
           </div>
 
           {pageWidth === 'custom' && (
-            <div className="mt-2.5 flex items-center gap-2">
+            <div className="mt-2 flex items-center gap-2">
               <label
                 htmlFor="custom-width-px"
                 className="text-xs text-slate-600 dark:text-slate-300"
@@ -149,7 +235,7 @@ export function DisplaySettingsModal({
 
         {/* Stream Density */}
         <div>
-          <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Stream Density
           </label>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -160,7 +246,7 @@ export function DisplaySettingsModal({
                   key={opt.value}
                   type="button"
                   onClick={() => onChangeDensity(opt.value)}
-                  className={`flex flex-col items-start rounded-lg border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                  className={`flex flex-col items-start rounded-lg border px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
                     active
                       ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-300'
                       : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
@@ -174,8 +260,17 @@ export function DisplaySettingsModal({
           </div>
         </div>
 
-        {/* Extras */}
-        <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
+        {/* Toggles */}
+        <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+          <label className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+            <span>Color-coded stream cards &amp; rows by status</span>
+            <input
+              type="checkbox"
+              checked={colorCodedCards}
+              onChange={(e) => onChangeColorCodedCards(e.target.checked)}
+              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+          </label>
           <label className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
             <span>Show compact velocity strip above stream</span>
             <input

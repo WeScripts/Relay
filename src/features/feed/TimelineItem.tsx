@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Archive, ChevronDown, ChevronUp, Eye, Flag, Pin, Star } from 'lucide-react';
-import type { FeedPost, StreamDensity } from '../../types';
+import type { FeedPost, StepStatus, StreamDensity, StreamFontSize } from '../../types';
 import { formatRelativeTime, STATUS_META } from '../../lib/status';
 import { highlightStepText, normalizeEscapedNewlines } from '../../lib/highlight';
 import { Badge } from '../../components/ui';
@@ -11,6 +11,8 @@ interface TimelineItemProps {
   selected: boolean;
   focused: boolean;
   density?: StreamDensity;
+  fontSize?: StreamFontSize;
+  colorCoded?: boolean;
   onToggleSelect: (id: string) => void;
   onInspect: (post: FeedPost) => void;
   onTogglePin: (post: FeedPost) => void;
@@ -23,32 +25,52 @@ interface TimelineItemProps {
 
 const DENSITY_CLASSES: Record<
   StreamDensity,
-  { card: string; row: string; body: string; footer: string }
+  { card: string; row: string; footer: string }
 > = {
   tight: {
     card: 'rounded-lg p-2',
     row: 'gap-2',
-    body: 'mt-1 text-[12.5px] leading-snug',
     footer: 'mt-1',
   },
   cozy: {
     card: 'rounded-xl p-2.5',
     row: 'gap-2.5',
-    body: 'mt-1 text-[13px] leading-normal',
     footer: 'mt-1.5',
   },
   normal: {
     card: 'rounded-xl p-3.5',
     row: 'gap-3',
-    body: 'mt-1.5 text-[13px] leading-relaxed',
     footer: 'mt-2',
   },
   relaxed: {
     card: 'rounded-xl p-4.5',
     row: 'gap-3.5',
-    body: 'mt-2 text-sm leading-relaxed',
     footer: 'mt-2.5',
   },
+};
+
+const FONT_SIZE_CLASSES: Record<StreamFontSize, string> = {
+  xs: 'mt-1 text-[11.5px] leading-snug',
+  sm: 'mt-1.5 text-[13px] leading-relaxed',
+  base: 'mt-1.5 text-[14.5px] leading-relaxed',
+  lg: 'mt-2 text-base leading-relaxed',
+};
+
+const STATUS_CARD_ACCENT: Record<StepStatus, string> = {
+  working:
+    'border-l-4 border-l-sky-500 bg-sky-50/30 dark:bg-sky-950/15 border-slate-200 dark:border-slate-800',
+  done: 'border-l-4 border-l-emerald-500 bg-emerald-50/25 dark:bg-emerald-950/15 border-slate-200 dark:border-slate-800',
+  error:
+    'border-l-4 border-l-rose-500 bg-rose-50/35 dark:bg-rose-950/20 border-rose-200/80 dark:border-rose-900/60',
+  blocked:
+    'border-l-4 border-l-amber-500 bg-amber-50/30 dark:bg-amber-950/15 border-amber-200/80 dark:border-amber-900/60',
+  waiting_user:
+    'border-l-4 border-l-violet-500 bg-violet-50/30 dark:bg-violet-950/15 border-violet-200/80 dark:border-violet-900/60',
+  skipped:
+    'border-l-4 border-l-slate-400 bg-white dark:bg-slate-900/80 border-slate-200 dark:border-slate-800',
+  canceled:
+    'border-l-4 border-l-zinc-400 bg-white/80 dark:bg-slate-900/70 border-slate-200 dark:border-slate-800 opacity-85',
+  note: 'border-l-4 border-l-indigo-500 bg-indigo-50/25 dark:bg-indigo-950/15 border-slate-200 dark:border-slate-800',
 };
 
 export function TimelineItem({
@@ -56,6 +78,8 @@ export function TimelineItem({
   selected,
   focused,
   density = 'normal',
+  fontSize = 'sm',
+  colorCoded = true,
   onToggleSelect,
   onInspect,
   onTogglePin,
@@ -71,15 +95,19 @@ export function TimelineItem({
   const isLong = normalizedText.length > 360 || normalizedText.split('\n').length > 6;
   const displayText = isLong && !expanded ? `${normalizedText.slice(0, 340)}…` : normalizedText;
   const dc = DENSITY_CLASSES[density];
+  const fsClass = FONT_SIZE_CLASSES[fontSize];
+  const cardSurface = colorCoded
+    ? STATUS_CARD_ACCENT[post.status] || 'bg-white dark:bg-slate-900/90 border-slate-200 dark:border-slate-800'
+    : 'bg-white dark:bg-slate-900/90 border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700';
 
   return (
     <article
-      className={`group border bg-white transition-colors dark:bg-slate-900/90 ${dc.card} ${
+      className={`group border transition-colors ${dc.card} ${cardSurface} ${
         focused
-          ? 'border-indigo-400 ring-2 ring-indigo-500/20 dark:border-indigo-500'
+          ? 'ring-2 ring-indigo-500/30 border-indigo-400 dark:border-indigo-500'
           : post.milestone
-            ? 'border-amber-300/80 dark:border-amber-700/60'
-            : 'border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
+            ? 'ring-1 ring-amber-400/50 dark:ring-amber-600/40'
+            : ''
       }`}
     >
       <div className={`flex items-start ${dc.row}`}>
@@ -149,7 +177,7 @@ export function TimelineItem({
             </span>
           </div>
 
-          <div className={`whitespace-pre-wrap text-slate-700 dark:text-slate-200 ${dc.body}`}>
+          <div className={`whitespace-pre-wrap text-slate-700 dark:text-slate-200 ${fsClass}`}>
             {highlightStepText(displayText)}
           </div>
 

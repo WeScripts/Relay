@@ -127,3 +127,9 @@ export type PageWidthMode = 'standard' | 'wide' | 'full' | 'unlimited' | 'custom
 
 /** Vertical density mode for the live step stream. */
 export type StreamDensity = 'tight' | 'cozy' | 'normal' | 'relaxed';
+
+/** Display layout for the live step stream. */
+export type StreamViewMode = 'cards' | 'table';
+
+/** Text size preset for stream update content. */
+export type StreamFontSize = 'xs' | 'sm' | 'base' | 'lg';

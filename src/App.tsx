@@ -11,6 +11,7 @@ import {
   Filter,
   Flag,
   Layers,
+  LayoutGrid,
   MessageSquarePlus,
   Moon,
   PanelLeft,
@@ -23,6 +24,7 @@ import {
   Sparkles,
   Star,
   Sun,
+  Table2,
   Terminal,
   Trash2,
   X,
@@ -33,6 +35,8 @@ import type {
   RelayTab,
   StepStatus,
   StreamDensity,
+  StreamFontSize,
+  StreamViewMode,
   ThemeMode,
   TimeWindow,
 } from './types';
@@ -48,6 +52,7 @@ import {
 } from './lib/export';
 import { Button, CommandPalette, type CommandItem } from './components/ui';
 import { TimelineItem } from './features/feed/TimelineItem';
+import { StreamTable } from './features/feed/StreamTable';
 import { PaginationBar } from './features/feed/PaginationBar';
 import { PostComposer } from './features/feed/PostComposer';
 import { PostInspectorDrawer } from './features/feed/PostInspectorDrawer';
@@ -78,6 +83,9 @@ const DENSITY_KEY = 'relay_density_v1';
 const VELOCITY_STRIP_KEY = 'relay_velocity_strip_v1';
 const PAGE_SIZE_KEY = 'relay_page_size_v1';
 const SIDEBAR_SECTIONS_KEY = 'relay_sidebar_sections_v1';
+const STREAM_VIEW_KEY = 'relay_stream_view_v1';
+const FONT_SIZE_KEY = 'relay_font_size_v1';
+const COLOR_CODED_KEY = 'relay_color_coded_cards_v1';
 
 type SidebarSectionKey = 'agents' | 'channels' | 'statuses' | 'quickViews' | 'options';
 const DEFAULT_SIDEBAR_SECTIONS: Record<SidebarSectionKey, boolean> = {
@@ -179,6 +187,29 @@ export default function App() {
   const [pageWidth, setPageWidth] = useState<PageWidthMode>(readStoredPageWidth);
   const [customWidthPx, setCustomWidthPx] = useState<number>(readStoredCustomWidthPx);
   const [density, setDensity] = useState<StreamDensity>(readStoredDensity);
+  const [streamView, setStreamView] = useState<StreamViewMode>(() => {
+    try {
+      return localStorage.getItem(STREAM_VIEW_KEY) === 'table' ? 'table' : 'cards';
+    } catch {
+      return 'cards';
+    }
+  });
+  const [fontSize, setFontSize] = useState<StreamFontSize>(() => {
+    try {
+      const v = localStorage.getItem(FONT_SIZE_KEY);
+      if (v === 'xs' || v === 'sm' || v === 'base' || v === 'lg') return v;
+    } catch {
+      // ignore
+    }
+    return 'sm';
+  });
+  const [colorCodedCards, setColorCodedCards] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(COLOR_CODED_KEY) !== 'false';
+    } catch {
+      return true;
+    }
+  });
   const [showVelocityStrip, setShowVelocityStrip] = useState<boolean>(() => {
     try {
       return localStorage.getItem(VELOCITY_STRIP_KEY) !== 'false';
@@ -268,12 +299,15 @@ export default function App() {
       localStorage.setItem(WIDTH_KEY, pageWidth);
       localStorage.setItem(CUSTOM_WIDTH_KEY, String(customWidthPx));
       localStorage.setItem(DENSITY_KEY, density);
+      localStorage.setItem(STREAM_VIEW_KEY, streamView);
+      localStorage.setItem(FONT_SIZE_KEY, fontSize);
+      localStorage.setItem(COLOR_CODED_KEY, String(colorCodedCards));
       localStorage.setItem(VELOCITY_STRIP_KEY, String(showVelocityStrip));
       localStorage.setItem(PAGE_SIZE_KEY, String(pageSize));
     } catch {
       // ignore
     }
-  }, [pageWidth, customWidthPx, density, showVelocityStrip, pageSize]);
+  }, [pageWidth, customWidthPx, density, streamView, fontSize, colorCodedCards, showVelocityStrip, pageSize]);
 
   useEffect(() => {
     try {
@@ -295,6 +329,9 @@ export default function App() {
     setPageWidth('wide');
     setCustomWidthPx(1440);
     setDensity('normal');
+    setStreamView('cards');
+    setFontSize('sm');
+    setColorCodedCards(true);
     setShowVelocityStrip(true);
   };
 
@@ -942,6 +979,35 @@ export default function App() {
                   </select>
                 </div>
 
+                <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-800 dark:bg-slate-900">
+                  <button
+                    type="button"
+                    onClick={() => setStreamView('cards')}
+                    title="Card View"
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium cursor-pointer ${
+                      streamView === 'cards'
+                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    <span className="max-sm:hidden">Cards</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStreamView('table')}
+                    title="Table View"
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium cursor-pointer ${
+                      streamView === 'table'
+                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <Table2 className="h-3.5 w-3.5" />
+                    <span className="max-sm:hidden">Table</span>
+                  </button>
+                </div>
+
                 <Button
                   variant={milestoneOnly ? 'primary' : 'secondary'}
                   onClick={() => setMilestoneOnly((v) => !v)}
@@ -1169,35 +1235,66 @@ export default function App() {
                     onPageSizeChange={setPageSize}
                   />
 
-                  <div className={DENSITY_LIST_GAP[density]}>
-                    {paginatedPosts.map((post, index) => (
-                      <TimelineItem
-                        key={post.id}
-                        post={post}
-                        selected={selectedIds.includes(post.id)}
-                        focused={index === focusedIndex}
-                        density={density}
-                        onToggleSelect={(id) =>
-                          setSelectedIds((prev) =>
-                            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-                          )
-                        }
-                        onInspect={setInspectedPost}
-                        onTogglePin={(p) => void patchPost(p.id, { pinned: !p.pinned })}
-                        onToggleStar={(p) => void patchPost(p.id, { starred: !p.starred })}
-                        onToggleMilestone={(p) =>
-                          void patchPost(p.id, { milestone: !p.milestone })
-                        }
-                        onToggleArchive={(p) => void patchPost(p.id, { archived: !p.archived })}
-                        onFilterAgent={(agent) =>
-                          toggleFilter(selectedAgents, agent, setSelectedAgents)
-                        }
-                        onFilterChannel={(channel) =>
-                          toggleFilter(selectedChannels, channel, setSelectedChannels)
-                        }
-                      />
-                    ))}
-                  </div>
+                  {streamView === 'table' ? (
+                    <StreamTable
+                      posts={paginatedPosts}
+                      selectedIds={selectedIds}
+                      focusedIndex={focusedIndex}
+                      density={density}
+                      fontSize={fontSize}
+                      colorCoded={colorCodedCards}
+                      onToggleSelect={(id) =>
+                        setSelectedIds((prev) =>
+                          prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+                        )
+                      }
+                      onInspect={setInspectedPost}
+                      onTogglePin={(p) => void patchPost(p.id, { pinned: !p.pinned })}
+                      onToggleStar={(p) => void patchPost(p.id, { starred: !p.starred })}
+                      onToggleMilestone={(p) =>
+                        void patchPost(p.id, { milestone: !p.milestone })
+                      }
+                      onToggleArchive={(p) => void patchPost(p.id, { archived: !p.archived })}
+                      onFilterAgent={(agent) =>
+                        toggleFilter(selectedAgents, agent, setSelectedAgents)
+                      }
+                      onFilterChannel={(channel) =>
+                        toggleFilter(selectedChannels, channel, setSelectedChannels)
+                      }
+                    />
+                  ) : (
+                    <div className={DENSITY_LIST_GAP[density]}>
+                      {paginatedPosts.map((post, index) => (
+                        <TimelineItem
+                          key={post.id}
+                          post={post}
+                          selected={selectedIds.includes(post.id)}
+                          focused={index === focusedIndex}
+                          density={density}
+                          fontSize={fontSize}
+                          colorCoded={colorCodedCards}
+                          onToggleSelect={(id) =>
+                            setSelectedIds((prev) =>
+                              prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+                            )
+                          }
+                          onInspect={setInspectedPost}
+                          onTogglePin={(p) => void patchPost(p.id, { pinned: !p.pinned })}
+                          onToggleStar={(p) => void patchPost(p.id, { starred: !p.starred })}
+                          onToggleMilestone={(p) =>
+                            void patchPost(p.id, { milestone: !p.milestone })
+                          }
+                          onToggleArchive={(p) => void patchPost(p.id, { archived: !p.archived })}
+                          onFilterAgent={(agent) =>
+                            toggleFilter(selectedAgents, agent, setSelectedAgents)
+                          }
+                          onFilterChannel={(channel) =>
+                            toggleFilter(selectedChannels, channel, setSelectedChannels)
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
 
                   {/* Bottom Pagination Bar */}
                   <PaginationBar
@@ -1261,6 +1358,12 @@ export default function App() {
         onChangeCustomWidthPx={setCustomWidthPx}
         density={density}
         onChangeDensity={setDensity}
+        streamView={streamView}
+        onChangeStreamView={setStreamView}
+        fontSize={fontSize}
+        onChangeFontSize={setFontSize}
+        colorCodedCards={colorCodedCards}
+        onChangeColorCodedCards={setColorCodedCards}
         showVelocityStrip={showVelocityStrip}
         onChangeShowVelocityStrip={setShowVelocityStrip}
         onResetDefaults={resetDisplayDefaults}
