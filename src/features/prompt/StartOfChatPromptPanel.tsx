@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { Button, Card } from '../../components/ui';
+import { Button, Card, Select } from '../../components/ui';
 
 const AGENT_PRESETS = ['Antigravity', 'Claude Code', 'Cursor', 'Codex', 'Windsurf', 'Custom'];
 type Verbosity = 'minimal' | 'standard' | 'full';
@@ -158,31 +158,35 @@ Body:
             <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
               AI Usage Scenario
             </span>
-            <select
+            <Select
+              selectSize="lg"
+              wrapperClassName="w-full"
               value={scenario}
               onChange={(e) => setScenario(e.target.value as AiScenario)}
-              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+              className="bg-slate-50 dark:bg-slate-800"
             >
               <option value="single">Single Agent (Default)</option>
               <option value="parallel">Multi-Agent / File Locks</option>
               <option value="recovery">Error Recovery &amp; Escalation</option>
               <option value="ci">CI / Headless Runner</option>
-            </select>
+            </Select>
           </label>
 
           <label className="block text-xs">
             <span className="mb-1 block font-medium text-slate-600 dark:text-slate-300">
               Logging Verbosity
             </span>
-            <select
+            <Select
+              selectSize="lg"
+              wrapperClassName="w-full"
               value={verbosity}
               onChange={(e) => setVerbosity(e.target.value as Verbosity)}
-              className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+              className="bg-slate-50 dark:bg-slate-800"
             >
               <option value="minimal">Minimal (Milestones &amp; Errors)</option>
               <option value="standard">Standard (Start &amp; Finish per Step)</option>
               <option value="full">Full (Steps + Meta Notes + Metrics)</option>
-            </select>
+            </Select>
           </label>
         </div>
 

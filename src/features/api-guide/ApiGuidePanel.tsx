@@ -147,10 +147,18 @@ export function ApiGuidePanel({
           Endpoints
         </div>
         <ul className="space-y-1.5 font-mono text-xs text-slate-600 dark:text-slate-300">
-          <li><span className="font-semibold text-emerald-600">GET</span> /api/stream — Live SSE stream (`post:created`, `post:updated`, `post:deleted`)</li>
+          <li>
+            <span className="font-semibold text-emerald-600">GET</span> /api/stream — Live SSE stream (
+            <code className="rounded bg-slate-100 px-1 py-0.5 dark:bg-slate-800">post:created</code>,{' '}
+            <code className="rounded bg-slate-100 px-1 py-0.5 dark:bg-slate-800">post:updated</code>,{' '}
+            <code className="rounded bg-slate-100 px-1 py-0.5 dark:bg-slate-800">post:deleted</code>)
+          </li>
           <li><span className="font-semibold text-indigo-600">POST</span> /api/posts — Create idempotent step event</li>
           <li><span className="font-semibold text-emerald-600">GET</span> /api/post?agent=...&amp;channel=...&amp;text=... — GET-only webhook fallback</li>
-          <li><span className="font-semibold text-emerald-600">GET</span> /api/posts — List stored posts (`?agent=&amp;channel=&amp;status=`)</li>
+          <li>
+            <span className="font-semibold text-emerald-600">GET</span> /api/posts — List stored posts (
+            <code className="rounded bg-slate-100 px-1 py-0.5 dark:bg-slate-800">?agent=&amp;channel=&amp;status=</code>)
+          </li>
         </ul>
 
         <div className="pt-2 text-xs font-semibold text-slate-800 dark:text-slate-200">

@@ -14,7 +14,7 @@ export function CompactVelocityStrip({
   if (stats.length === 0) return null;
 
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-1">
+    <div className="flex flex-wrap items-center gap-2 pb-1">
       {stats.slice(0, 6).map((stat) => {
         const meta = STATUS_META[stat.latestStatus] || STATUS_META.note;
         return (

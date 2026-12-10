@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '../../components/ui';
+import { Button, Select } from '../../components/ui';
 import { STATUS_META } from '../../lib/status';
 import type { StepStatus, StreamViewMode, TimeWindow } from '../../types';
 
@@ -112,17 +112,19 @@ export function StreamToolbar({
             ref={searchInputRef}
             value={search}
             onChange={(e) => onChangeSearch(e.target.value)}
-            placeholder="Search steps, agents, #channels, or press /..."
+            placeholder="Search steps, agents, #channels (/)"
+            aria-label="Search feed"
             className="h-8.5 w-full rounded-lg border border-slate-200 bg-white pr-3 pl-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
           />
         </div>
 
         <div className="flex items-center gap-1.5">
           <Filter className="h-3.5 w-3.5 text-slate-400" />
-          <select
+          <Select
+            aria-label="Time window"
+            selectSize="md"
             value={timeWindow}
             onChange={(e) => onChangeTimeWindow(e.target.value as TimeWindow)}
-            className="h-8.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
           >
             <option value="all">All time</option>
             <option value="5m">Last 5m</option>
@@ -131,7 +133,7 @@ export function StreamToolbar({
             <option value="6h">Last 6h</option>
             <option value="24h">Last 24h</option>
             <option value="7d">Last 7d</option>
-          </select>
+          </Select>
         </div>
 
         <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-800 dark:bg-slate-900">

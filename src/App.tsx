@@ -705,7 +705,7 @@ export default function App() {
           </div>
 
           {/* Primary Nav (wraps to full-width second row on mobile, inline on md+) */}
-          <nav className="order-last flex w-full items-center justify-between gap-1 overflow-x-auto border-t border-slate-200/70 pt-1.5 md:order-none md:w-auto md:justify-start md:border-t-0 md:pt-0 dark:border-slate-800/70">
+          <nav className="order-last flex w-full items-center justify-between gap-0.5 border-t border-slate-200/70 pt-1.5 md:order-none md:w-auto md:justify-start md:gap-1 md:border-t-0 md:pt-0 dark:border-slate-800/70">
             {(
               [
                 ['stream', 'Stream', Activity],
@@ -720,14 +720,21 @@ export default function App() {
                 type="button"
                 onClick={() => navigateTab(key)}
                 aria-current={tab === key ? 'page' : undefined}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:gap-1.5 sm:px-2.5 sm:text-xs cursor-pointer ${
                   tab === key
                     ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
                     : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
-                <span>{label}</span>
+                {key === 'prompt' ? (
+                  <>
+                    <span className="sm:hidden">Prompt</span>
+                    <span className="hidden sm:inline">{label}</span>
+                  </>
+                ) : (
+                  <span>{label}</span>
+                )}
               </button>
             ))}
           </nav>

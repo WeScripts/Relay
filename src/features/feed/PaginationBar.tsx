@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Button } from '../../components/ui';
+import { Button, Select } from '../../components/ui';
 
 interface PaginationBarProps {
   page: number;
@@ -57,17 +57,18 @@ export function PaginationBar({
           <strong className="font-semibold text-slate-900 dark:text-slate-100">{totalItems}</strong>
         </span>
 
-        <select
+        <Select
           aria-label="Items per page"
+          selectSize="sm"
           value={pageSize}
           onChange={(e) => onPageSizeChange(Number(e.target.value))}
-          className="h-7 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+          className="dark:bg-slate-950"
         >
           <option value={20}>20 / page</option>
           <option value={50}>50 / page</option>
           <option value={100}>100 / page</option>
           <option value={0}>All</option>
-        </select>
+        </Select>
       </div>
 
       {pageSize !== 0 && totalPages > 1 && (

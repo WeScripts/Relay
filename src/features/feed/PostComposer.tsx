@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Send } from 'lucide-react';
 import type { CreatePostInput, StepPhase, StepStatus } from '../../types';
-import { Button, Card } from '../../components/ui';
+import { Button, Card, Select } from '../../components/ui';
 
 interface PostComposerProps {
   agents: string[];
@@ -75,10 +75,13 @@ export function PostComposer({ agents, channels, onSubmit }: PostComposerProps) 
             ))}
           </datalist>
 
-          <select
+          <Select
+            aria-label="Agent role"
+            selectSize="md"
+            wrapperClassName="w-full"
             value={role}
             onChange={(e) => setRole(e.target.value)}
-            className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="h-8 bg-slate-50 dark:bg-slate-800"
           >
             <option value="planner">role: planner</option>
             <option value="coder">role: coder</option>
@@ -86,16 +89,19 @@ export function PostComposer({ agents, channels, onSubmit }: PostComposerProps) 
             <option value="reviewer">role: reviewer</option>
             <option value="ops">role: ops</option>
             <option value="docs">role: docs</option>
-          </select>
+          </Select>
 
-          <select
+          <Select
+            aria-label="Step status"
+            selectSize="md"
+            wrapperClassName="w-full"
             value={status}
             onChange={(e) => {
               const val = e.target.value as StepStatus;
               setStatus(val);
               setPhase(val === 'working' ? 'start' : val === 'note' || val === 'blocked' || val === 'waiting_user' ? 'meta' : 'finish');
             }}
-            className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="h-8 bg-slate-50 dark:bg-slate-800"
           >
             <option value="note">status: note</option>
             <option value="working">status: working</option>
@@ -103,7 +109,7 @@ export function PostComposer({ agents, channels, onSubmit }: PostComposerProps) 
             <option value="error">status: error</option>
             <option value="blocked">status: blocked</option>
             <option value="waiting_user">status: waiting_user</option>
-          </select>
+          </Select>
         </div>
 
         <textarea
