@@ -69,6 +69,17 @@ npm run dev
 
 Open **`http://localhost:3045`** in your browser.
 
+### Windows & Linux / macOS Launchers
+
+Relay ships with zero-config launchers for both platforms (`start.bat` and `start.sh`) that automatically install dependencies and build `dist/` if missing:
+
+| Platform | Production Mode (default `:3045`) | Custom Port | Dev Mode (Hot Reload) |
+| :--- | :--- | :--- | :--- |
+| **Windows (CMD / PowerShell)** | `start.bat` | `start.bat 4000` | `start.bat dev` (or `start.bat dev 4000`) |
+| **Linux / macOS (Bash)** | `chmod +x start.sh && ./start.sh` | `./start.sh 4000` | `./start.sh dev` (or `./start.sh dev 4000`) |
+
+> **Tip**: Set `RELAY_API_KEY` in `.env` before launching if exposing Relay on a shared network or VPS.
+
 ### Try the Live Demo Stream
 
 Populate the feed with 15 realistic multi-agent Protocol v2 events (covering `Antigravity`, `Claude Code`, `Cursor`, `Codex`, retries, file locks, approval gates, and milestones):

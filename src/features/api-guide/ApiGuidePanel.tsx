@@ -28,22 +28,64 @@ export function ApiGuidePanel({
     "text": "[Coder] Refactored src/lib/session.ts and 12 tests passed."
   }'`;
 
-  async function triggerTestPost() {
+  async function triggerScenarioPost(kind: 'working' | 'done' | 'error' | 'waiting_user' | 'milestone') {
     setSending(true);
     setSentNote('');
-    try {
-      await onSendSample({
+    const step = Math.floor(Math.random() * 9) + 1;
+    const payloads: Record<typeof kind, CreatePostInput> = {
+      working: {
+        agent: 'Relay Demo',
+        channel: 'demo-run',
+        role: 'coder',
+        step,
+        phase: 'start',
+        status: 'working',
+        text: '[Coder] Implementing rate-limit middleware in src/auth/limiter.ts.',
+      },
+      done: {
         agent: 'Relay Demo',
         channel: 'demo-run',
         role: 'tester',
-        step: Math.floor(Math.random() * 9) + 1,
+        step,
+        phase: 'finish',
+        status: 'done',
+        text: '[Tester] Verified live SSE stream via POST /api/posts — 12/12 checks passed.',
+        metrics: { duration_ms: 1450, model: 'demo-agent', tokens: 320 },
+      },
+      error: {
+        agent: 'Relay Demo',
+        channel: 'demo-run',
+        role: 'tester',
+        step,
+        phase: 'finish',
+        status: 'error',
+        text: '[Tester] Integration test failed: Redis connection refused (HTTP 500).',
+      },
+      waiting_user: {
+        agent: 'Relay Demo',
+        channel: 'demo-run',
+        role: 'ops',
+        step,
+        phase: 'meta',
+        status: 'waiting_user',
+        text: '[Ops] Awaiting human approval before rotating staging API keys.',
+      },
+      milestone: {
+        agent: 'Relay Demo',
+        channel: 'demo-run',
+        role: 'ops',
+        step,
         phase: 'finish',
         status: 'done',
         milestone: true,
-        text: '[Tester] Verified live SSE stream via POST /api/posts — all checks passed.',
-        metrics: { duration_ms: 1450, model: 'demo-agent', tokens: 320 },
-      });
-      setSentNote('Sample step posted! Check the Live Stream tab.');
+        closeout: true,
+        text: '- Completed demo workflow\n- Verified 12/12 tests passing\n- Ready for merge into main',
+        metrics: { duration_ms: 2100, model: 'demo-agent', tokens: 640 },
+      },
+    };
+    try {
+      await onSendSample(payloads[kind]);
+      setSentNote(`Posted "${kind}" sample event! Check the Live Stream tab.`);
     } finally {
       setSending(false);
     }
@@ -61,10 +103,24 @@ export function ApiGuidePanel({
           </p>
         </div>
 
-        <Button variant="primary" onClick={triggerTestPost} disabled={sending}>
-          <Play className="h-3.5 w-3.5" />
-          {sending ? 'Sending...' : 'Send Test Event'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button variant="primary" onClick={() => void triggerScenarioPost('done')} disabled={sending}>
+            <Play className="h-3.5 w-3.5" />
+            {sending ? 'Sending...' : 'Send Done'}
+          </Button>
+          <Button onClick={() => void triggerScenarioPost('working')} disabled={sending}>
+            Working
+          </Button>
+          <Button onClick={() => void triggerScenarioPost('error')} disabled={sending}>
+            Error
+          </Button>
+          <Button onClick={() => void triggerScenarioPost('waiting_user')} disabled={sending}>
+            Waiting User
+          </Button>
+          <Button onClick={() => void triggerScenarioPost('milestone')} disabled={sending}>
+            Milestone
+          </Button>
+        </div>
       </div>
 
       {sentNote && (

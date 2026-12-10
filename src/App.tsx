@@ -1,7 +1,9 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
+  AlertTriangle,
   Archive,
+  ArrowUp,
   CheckSquare,
   ChevronDown,
   ChevronRight,
@@ -223,6 +225,8 @@ export default function App() {
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [attentionDismissed, setAttentionDismissed] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true
   );
@@ -422,6 +426,38 @@ export default function App() {
 
   const runs = useMemo(() => computeChannelRuns(posts), [posts]);
   const velocityStats = useMemo(() => computeAgentVelocity(posts), [posts]);
+
+  const activeAlertCounts = useMemo(() => {
+    let working = 0;
+    let attention = 0;
+    let errors = 0;
+    for (const p of posts) {
+      if (p.archived) continue;
+      if (p.status === 'working') working += 1;
+      else if (p.status === 'waiting_user' || p.status === 'blocked') attention += 1;
+      else if (p.status === 'error') errors += 1;
+    }
+    return { working, attention, errors };
+  }, [posts]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const parts: string[] = [];
+    if (activeAlertCounts.attention > 0) parts.push(`${activeAlertCounts.attention} gate`);
+    if (activeAlertCounts.working > 0) parts.push(`${activeAlertCounts.working} working`);
+    if (activeAlertCounts.errors > 0) parts.push(`${activeAlertCounts.errors} err`);
+    document.title =
+      parts.length > 0
+        ? `(${parts.join(' · ')}) Relay`
+        : 'Relay — AI Coding Agent Monitor & Step Journal';
+  }, [activeAlertCounts]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onScroll = () => setShowScrollTop(window.scrollY > 320);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -956,6 +992,32 @@ export default function App() {
         >
           {tab === 'stream' && (
             <div className={density === 'tight' ? 'space-y-2.5' : 'space-y-4'}>
+              {activeAlertCounts.attention > 0 && !attentionDismissed && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/80 bg-amber-50/90 px-3.5 py-2 text-xs text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200">
+                  <span className="flex items-center gap-2 font-medium">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                    {activeAlertCounts.attention} agent update
+                    {activeAlertCounts.attention === 1 ? '' : 's'} need attention (blocked / waiting
+                    approval)
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      onClick={() => setSelectedStatuses(['waiting_user', 'blocked'])}
+                    >
+                      View
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => setAttentionDismissed(true)}
+                      className="rounded p-1 text-amber-700 hover:bg-amber-200/50 dark:text-amber-300 dark:hover:bg-amber-900/50 cursor-pointer"
+                      aria-label="Dismiss attention banner"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {showVelocityStrip && (
                 <CompactVelocityStrip
                   stats={velocityStats}
@@ -1391,6 +1453,18 @@ export default function App() {
         selectedAgents={selectedAgents}
         selectedChannels={selectedChannels}
       />
+
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Scroll to top"
+          title="Scroll to top"
+          className="fixed right-5 bottom-5 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-md backdrop-blur-sm transition-colors hover:bg-indigo-50 hover:text-indigo-600 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200 dark:hover:bg-indigo-950/80 dark:hover:text-indigo-300 cursor-pointer"
+        >
+          <ArrowUp className="h-4 w-4" />
+        </button>
+      )}
     </div>
   );
 }
