@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
+/** Centered dialog modal with backdrop dismissal and `Escape` key support. */
 export function Modal({
   open,
   onClose,

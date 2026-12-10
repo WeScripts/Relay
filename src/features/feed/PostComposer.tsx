@@ -9,6 +9,7 @@ interface PostComposerProps {
   onSubmit: (input: CreatePostInput) => Promise<unknown>;
 }
 
+/** Inline form for manually publishing a Protocol v2 step or note update to Relay. */
 export function PostComposer({ agents, channels, onSubmit }: PostComposerProps) {
   const [agent, setAgent] = useState('Relay User');
   const [channel, setChannel] = useState('general');

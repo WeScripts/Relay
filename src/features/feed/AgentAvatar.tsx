@@ -16,6 +16,7 @@ function hashString(input: string): number {
   return h;
 }
 
+/** Deterministic colored monogram avatar derived from the agent name. */
 export function AgentAvatar({ agent, size = 'md' }: { agent: string; size?: 'sm' | 'md' }) {
   const initials = agent
     .split(/\s+/)

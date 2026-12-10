@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+/** Pill-shaped status or metadata badge with `1px` border support. */
 export function Badge({
   children,
   className = '',

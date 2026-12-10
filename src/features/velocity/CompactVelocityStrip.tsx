@@ -3,6 +3,7 @@ import { STATUS_META } from '../../lib/status';
 import { AgentAvatar } from '../feed/AgentAvatar';
 import { AgentSparkline } from '../feed/AgentSparkline';
 
+/** Horizontal quick-filter strip displaying each active agent's status and sparkline. */
 export function CompactVelocityStrip({
   stats,
   onSelectAgent,

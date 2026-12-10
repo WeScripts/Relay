@@ -5,6 +5,7 @@ import { Button, Card } from '../../components/ui';
 const AGENT_PRESETS = ['Antigravity', 'Claude Code', 'Cursor', 'Codex', 'Windsurf', 'Custom'];
 type Verbosity = 'minimal' | 'standard' | 'full';
 
+/** Interactive generator for copy-pasteable Protocol v2 Start-of-Chat AI prompts. */
 export function StartOfChatPromptPanel() {
   const [agent, setAgent] = useState('Claude Code');
   const [customAgent, setCustomAgent] = useState('');

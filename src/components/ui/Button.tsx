@@ -24,6 +24,7 @@ const SIZE_CLASSES: Record<Size, string> = {
   md: 'h-9 px-3.5 text-sm gap-2',
 };
 
+/** Accessible button primitive with `primary`, `secondary`, `ghost`, and `danger` variants. */
 export function Button({
   variant = 'secondary',
   size = 'sm',

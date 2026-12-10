@@ -3,6 +3,7 @@ import { KeyRound } from 'lucide-react';
 import { Button, Modal } from '../../components/ui';
 import { getStoredApiToken, setStoredApiToken } from '../../lib/feedClient';
 
+/** Modal prompting for a Bearer token when the Relay server enforces `RELAY_API_KEY`. */
 export function ApiTokenModal({
   open,
   onClose,

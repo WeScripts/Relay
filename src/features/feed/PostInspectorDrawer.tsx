@@ -3,6 +3,7 @@ import { Check, Copy, Trash2 } from 'lucide-react';
 import type { FeedPost } from '../../types';
 import { Button, Drawer } from '../../components/ui';
 
+/** Slide-over JSON inspector drawer for viewing raw post payloads, copying, or deleting. */
 export function PostInspectorDrawer({
   post,
   onClose,

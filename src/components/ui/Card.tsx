@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+/** Surface container with `1px` hairline border and light/dark theme parity. */
 export function Card({
   children,
   className = '',

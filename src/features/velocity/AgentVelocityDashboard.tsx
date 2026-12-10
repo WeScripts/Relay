@@ -14,6 +14,7 @@ import { Card } from '../../components/ui';
 import { AgentAvatar } from '../feed/AgentAvatar';
 import { AgentSparkline } from '../feed/AgentSparkline';
 
+/** Recharts stacked outcome chart and per-agent throughput/token telemetry table. */
 export function AgentVelocityDashboard({ stats }: { stats: AgentVelocityStat[] }) {
   const chartData = stats.map((s) => ({
     name: s.agent,

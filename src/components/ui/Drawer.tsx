@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
+/** Right-aligned slide-over drawer with `Escape` key dismissal. */
 export function Drawer({
   open,
   onClose,

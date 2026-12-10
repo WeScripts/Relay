@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 
+/** Action entry rendered inside the `Cmd/Ctrl+K` Command Palette. */
 export interface CommandItem {
   id: string;
   label: string;
@@ -8,6 +9,7 @@ export interface CommandItem {
   onSelect: () => void;
 }
 
+/** Keyboard-searchable modal palette for quick navigation and feed actions. */
 export function CommandPalette({
   open,
   onClose,

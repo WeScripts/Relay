@@ -1,11 +1,13 @@
 import type { StepStatus, TimeWindow } from '../types';
 
+/** Display label and Tailwind light/dark badge classes for a `StepStatus`. */
 export interface StatusMeta {
   label: string;
   badgeClass: string;
   dotClass: string;
 }
 
+/** Single source of truth mapping each `StepStatus` to its label, badge, and dot classes. */
 export const STATUS_META: Record<StepStatus, StatusMeta> = {
   working: {
     label: 'Working',
@@ -67,6 +69,7 @@ export const TIME_WINDOW_MS: Record<TimeWindow, number | null> = {
   '7d': 7 * 24 * 60 * 60 * 1000,
 };
 
+/** Formats an ISO-8601 timestamp into a concise relative string (e.g. `5m ago`). */
 export function formatRelativeTime(iso: string, nowMs = Date.now()): string {
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return iso;
@@ -80,6 +83,7 @@ export function formatRelativeTime(iso: string, nowMs = Date.now()): string {
   return `${Math.floor(diffHr / 24)}d ago`;
 }
 
+/** Formats a millisecond duration into human-readable `s` / `m s` / `h m` text. */
 export function formatDurationMs(ms: number): string {
   if (!Number.isFinite(ms) || ms <= 0) return '0s';
   const totalSec = Math.round(ms / 1000);

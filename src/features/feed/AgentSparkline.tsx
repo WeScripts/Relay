@@ -1,3 +1,4 @@
+/** Compact bar sparkline visualizing an agent's relative activity across time buckets. */
 export function AgentSparkline({ values }: { values: number[] }) {
   const max = Math.max(1, ...values);
   return (

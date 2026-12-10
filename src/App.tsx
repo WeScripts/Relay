@@ -160,6 +160,10 @@ function parseTabFromHash(): RelayTab {
   return 'stream';
 }
 
+/**
+ * Root Relay workspace shell coordinating live SSE streaming, multi-facet filtering,
+ * display preferences, pagination, bulk actions, and secondary analytics/guide views.
+ */
 export default function App() {
   const {
     posts,

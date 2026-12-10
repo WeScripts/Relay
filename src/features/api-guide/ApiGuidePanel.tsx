@@ -3,6 +3,7 @@ import { Play } from 'lucide-react';
 import type { CreatePostInput } from '../../types';
 import { Button, Card } from '../../components/ui';
 
+/** Interactive API quickstart panel with `curl` / `GET /api/post` snippets and a live test sender. */
 export function ApiGuidePanel({
   onSendSample,
 }: {

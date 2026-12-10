@@ -5,6 +5,7 @@ import { formatDurationMs, formatRelativeTime, STATUS_META } from '../../lib/sta
 import { buildMarkdownExport, buildRelayZipBundle, triggerDownload } from '../../lib/export';
 import { Badge, Button, Card } from '../../components/ui';
 
+/** Summarizes active and completed task runs grouped by `#channel` with MD/ZIP exports. */
 export function ChannelRunsPanel({
   runs,
   onSelectChannel,
