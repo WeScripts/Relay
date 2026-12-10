@@ -4,6 +4,7 @@ import type { FeedPost, StreamDensity, StreamFontSize } from '../../types';
 import { formatRelativeTime, STATUS_META } from '../../lib/status';
 import { highlightStepText, normalizeEscapedNewlines } from '../../lib/highlight';
 import { Badge } from '../../components/ui';
+import { Checkbox } from '../../components/ui';
 import { AgentAvatar } from './AgentAvatar';
 
 interface TimelineItemProps {
@@ -94,12 +95,11 @@ export function TimelineItem({
       }`}
     >
       <div className={`flex items-start ${dc.row}`}>
-        <input
-          type="checkbox"
+        <Checkbox
           checked={selected}
           onChange={() => onToggleSelect(post.id)}
           aria-label={`Select step ${post.step} by ${post.agent}`}
-          className="mt-1.5 h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+          wrapperClassName="mt-1"
         />
 
         <AgentAvatar agent={post.agent} />

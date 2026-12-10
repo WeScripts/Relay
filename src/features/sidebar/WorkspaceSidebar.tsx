@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight, Flag, Pin, Star, Trash2, X } from 'lucide-react';
 import type { FeedPost, StepStatus } from '../../types';
 import { STATUS_META } from '../../lib/status';
+import { Checkbox } from '../../components/ui';
 
 export type SidebarSectionKey = 'agents' | 'channels' | 'statuses' | 'quickViews' | 'options';
 
@@ -325,21 +326,17 @@ export function WorkspaceSidebar({
             {openSections.options && (
               <div>
                 <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={pinnedFirst}
                     onChange={(e) => onChangePinnedFirst(e.target.checked)}
-                    className="rounded border-slate-300 text-indigo-600"
                   />
                   Pin pinned posts to top
                 </label>
 
                 <label className="mt-2 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={showArchived}
                     onChange={(e) => onChangeShowArchived(e.target.checked)}
-                    className="rounded border-slate-300 text-indigo-600"
                   />
                   Show archived posts
                 </label>

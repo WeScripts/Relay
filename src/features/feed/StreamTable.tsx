@@ -2,7 +2,7 @@ import { Archive, Eye, Flag, Pin, Star } from 'lucide-react';
 import type { FeedPost, StreamDensity, StreamFontSize } from '../../types';
 import { formatRelativeTime, STATUS_META } from '../../lib/status';
 import { highlightStepText, normalizeEscapedNewlines } from '../../lib/highlight';
-import { Badge } from '../../components/ui';
+import { Badge, Checkbox } from '../../components/ui';
 
 interface StreamTableProps {
   posts: FeedPost[];
@@ -67,13 +67,11 @@ export function StreamTable({
           <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
             <th className={`${cp} w-8`}>
               {onToggleSelectAll ? (
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={posts.length > 0 && posts.every((p) => selectedIds.includes(p.id))}
                   onChange={onToggleSelectAll}
                   aria-label="Select all visible rows"
                   title="Select or deselect all visible rows"
-                  className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                 />
               ) : (
                 'Sel'
@@ -102,12 +100,11 @@ export function StreamTable({
                 }`}
               >
                 <td className={`${cp} align-top`}>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={selected}
                     onChange={() => onToggleSelect(post.id)}
                     aria-label={`Select step ${post.step} by ${post.agent}`}
-                    className="mt-1 h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    wrapperClassName="mt-0.5"
                   />
                 </td>
 

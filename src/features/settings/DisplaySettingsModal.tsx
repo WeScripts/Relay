@@ -1,5 +1,5 @@
 import { LayoutGrid, Maximize2, Monitor, Moon, RotateCcw, Sun, Table2 } from 'lucide-react';
-import { Button, Modal } from '../../components/ui';
+import { Button, Checkbox, Modal } from '../../components/ui';
 import type {
   PageWidthMode,
   StreamDensity,
@@ -264,20 +264,16 @@ export function DisplaySettingsModal({
         <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
           <label className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
             <span>Color-coded stream cards &amp; rows by status</span>
-            <input
-              type="checkbox"
+            <Checkbox
               checked={colorCodedCards}
               onChange={(e) => onChangeColorCodedCards(e.target.checked)}
-              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
             />
           </label>
           <label className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
             <span>Show compact velocity strip above stream</span>
-            <input
-              type="checkbox"
+            <Checkbox
               checked={showVelocityStrip}
               onChange={(e) => onChangeShowVelocityStrip(e.target.checked)}
-              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
             />
           </label>
         </div>

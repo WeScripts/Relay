@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { Button, Card, Select } from '../../components/ui';
+import { Button, Card, Checkbox, Select } from '../../components/ui';
 
 const AGENT_PRESETS = ['Antigravity', 'Claude Code', 'Cursor', 'Codex', 'Windsurf', 'Custom'];
 type Verbosity = 'minimal' | 'standard' | 'full';
@@ -192,20 +192,16 @@ Body:
 
         <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-300">
           <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={includeGetFallback}
               onChange={(e) => setIncludeGetFallback(e.target.checked)}
-              className="rounded border-slate-300 text-indigo-600"
             />
             Include GET fallback snippet
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={includeAuth}
               onChange={(e) => setIncludeAuth(e.target.checked)}
-              className="rounded border-slate-300 text-indigo-600"
             />
             Include Bearer auth header
           </label>

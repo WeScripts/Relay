@@ -44,7 +44,7 @@ import {
   triggerDownload,
 } from './lib/export';
 import { readUrlFilterState, writeUrlFilterState } from './lib/urlFilters';
-import { Button, CommandPalette, type CommandItem } from './components/ui';
+import { Button, ConfirmModal, CommandPalette, type CommandItem } from './components/ui';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { TimelineItem } from './features/feed/TimelineItem';
 import { StreamTable } from './features/feed/StreamTable';
@@ -215,6 +215,10 @@ export default function App() {
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<
+    null | { kind: 'clear-feed' } | { kind: 'delete-selected'; count: number }
+  >(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const [attentionDismissed, setAttentionDismissed] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() =>
@@ -805,15 +809,7 @@ export default function App() {
           onChangeShowArchived={setShowArchived}
           openSections={openSections}
           onToggleSection={toggleSection}
-          onClearFeed={() => {
-            if (window.confirm('Clear all posts from the Relay feed?')) {
-              void clearFeed()
-                .then(() => setSelectedIds([]))
-                .catch((err) =>
-                  setMutationError(err instanceof Error ? err.message : 'Failed to clear feed.')
-                );
-            }
-          }}
+          onClearFeed={() => setConfirmAction({ kind: 'clear-feed' })}
         />
 
         {/* Main Content */}
@@ -1009,19 +1005,9 @@ export default function App() {
                     </Button>
                     <Button
                       variant="danger"
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            `Delete ${selectedIds.length} selected post(s)? This cannot be undone.`
-                          )
-                        ) {
-                          void Promise.all(selectedIds.map((id) => handleRemovePost(id)))
-                            .then(() => setSelectedIds([]))
-                            .catch(() => {
-                              // error banner handled in handleRemovePost
-                            });
-                        }
-                      }}
+                      onClick={() =>
+                        setConfirmAction({ kind: 'delete-selected', count: selectedIds.length })
+                      }
                     >
                       <Trash2 className="h-3 w-3" /> Delete
                     </Button>
@@ -1217,6 +1203,44 @@ export default function App() {
         selectedCount={selectedIds.length}
         selectedAgents={selectedAgents}
         selectedChannels={selectedChannels}
+      />
+
+      <ConfirmModal
+        open={confirmAction !== null}
+        onClose={() => {
+          if (!confirmBusy) setConfirmAction(null);
+        }}
+        loading={confirmBusy}
+        variant="danger"
+        title={
+          confirmAction?.kind === 'clear-feed'
+            ? 'Clear Relay Feed'
+            : `Delete ${confirmAction?.count ?? 0} Selected Post${confirmAction?.count === 1 ? '' : 's'}`
+        }
+        description={
+          confirmAction?.kind === 'clear-feed'
+            ? 'This will permanently remove all posts from the Relay feed. This action cannot be undone.'
+            : `Are you sure you want to permanently delete ${confirmAction?.count ?? 0} selected post(s)? This action cannot be undone.`
+        }
+        confirmLabel={confirmAction?.kind === 'clear-feed' ? 'Clear Feed' : 'Delete Selected'}
+        onConfirm={() => {
+          if (!confirmAction) return;
+          setConfirmBusy(true);
+          const task =
+            confirmAction.kind === 'clear-feed'
+              ? clearFeed().then(() => setSelectedIds([]))
+              : Promise.all(selectedIds.map((id) => handleRemovePost(id))).then(() =>
+                  setSelectedIds([])
+                );
+          void task
+            .catch((err) =>
+              setMutationError(err instanceof Error ? err.message : 'Action failed.')
+            )
+            .finally(() => {
+              setConfirmBusy(false);
+              setConfirmAction(null);
+            });
+        }}
       />
 
       {showScrollTop && (

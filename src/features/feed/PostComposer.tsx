@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Send } from 'lucide-react';
 import type { CreatePostInput, StepPhase, StepStatus } from '../../types';
-import { Button, Card, Select } from '../../components/ui';
+import { Button, Card, Checkbox, Select } from '../../components/ui';
 
 interface PostComposerProps {
   agents: string[];
@@ -130,12 +130,10 @@ export function PostComposer({ agents, channels, onSubmit }: PostComposerProps) 
         )}
 
         <div className="flex items-center justify-between">
-          <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-            <input
-              type="checkbox"
+          <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+            <Checkbox
               checked={milestone}
               onChange={(e) => setMilestone(e.target.checked)}
-              className="rounded border-slate-300 text-indigo-600"
             />
             Mark as milestone
           </label>
