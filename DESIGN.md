@@ -77,7 +77,9 @@ Relay favors **clarity and signal density over decoration**. Modeled after moder
   - `skipped` → Slate (`#94A3B8`)
   - `canceled` → Zinc (`#A1A1AA`)
   - `note` → Indigo (`#6366F1`)
-- **Dual Theme Parity**: Every component must support both light (`slate-50` canvas, `white` surface) and `.dark` (`slate-950` canvas, `slate-900` surface) via Tailwind v4 `@custom-variant dark`.
+- **Dual Theme Parity (Dark Default)**: Dark mode (`slate-950` canvas, `slate-900` surface, `html.dark { color-scheme: dark; }`) is active by default, with full support for Light (`slate-50` canvas, `white` surface) and System modes.
+- **Status-Coded Cards & Table Rows**: Both `TimelineItem` cards and `StreamTable` rows support optional 4px left-accent status borders and subtle tinted surfaces (`colorCodedCards = true` by default).
+- **Adjustable Density & Font Scale**: Stream supports `tight` / `cozy` / `normal` / `relaxed` density and `xs` (`11.5px`) / `sm` (`13px`) / `base` (`14.5px`) / `lg` (`16px`) typography presets.
 
 ## 5. Component Specifications
 

@@ -48,6 +48,15 @@ A protocol-driven, tool-agnostic AI coding agent monitor, real-time step journal
       <strong>Start-of-Chat Prompt</strong> — Copy-paste Protocol v2 onboarding for any AI coding tool
     </td>
   </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <a href="docs/images/table.png">
+        <img src="docs/images/table.png" alt="Relay — Stream Table View" width="760" />
+      </a>
+      <br />
+      <strong>Stream Table View</strong> — High-density tabular mode with status color coding, inline actions, and bulk selection
+    </td>
+  </tr>
 </table>
 
 ## Key Features
@@ -138,14 +147,27 @@ Copy `.env.example` to `.env` or edit `relay.config.json`:
 ```text
 Relay/
 ├── .github/                 # CI workflow, issue & PR templates
+├── docs/images/             # Live app screenshots & thumbnails
+├── scripts/
+│   └── simulate-feed.ts     # Multi-agent Protocol v2 demo stream seeder
 ├── src/
 │   ├── components/ui/       # Reusable UI primitives (Button, Card, Modal, Drawer, etc.)
-│   ├── features/            # Feed, Runs, Velocity, Prompt, Auth, and API Guide panels
+│   ├── features/
+│   │   ├── api-guide/       # Interactive API reference & scenario tester
+│   │   ├── auth/            # Bearer token modal
+│   │   ├── export/          # Snapshot (JSON/NDJSON/CSV/MD/ZIP) & live feed URLs
+│   │   ├── feed/            # TimelineItem, StreamTable, PaginationBar, Composer, Inspector
+│   │   ├── prompt/          # Start-of-Chat Prompt generator with AI scenario presets
+│   │   ├── runs/            # Channel Runs rollups
+│   │   ├── settings/        # Display & Stream Settings modal
+│   │   └── velocity/        # Agent Velocity dashboard & compact strip
 │   ├── hooks/               # SSE stream & feed state hook (useFeedStream)
-│   ├── lib/                 # Analytics, export (MD/ZIP), highlighting, status helpers
+│   ├── lib/                 # Analytics, export, semantic highlighting, status helpers
 │   └── types.ts             # Shared Protocol v2 & UI TypeScript types
 ├── server.ts                # Express API, SSE broadcaster, secret redaction, persistence
 ├── server.test.ts           # Supertest API integration tests
+├── start.bat                # Windows launcher (production & dev modes)
+├── start.sh                 # Linux / macOS launcher (production & dev modes)
 ├── DESIGN.md                # AI-readable design system (awesome-design-md format)
 ├── relay.config.json        # Default server configuration
 └── package.json
