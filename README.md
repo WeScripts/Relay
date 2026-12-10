@@ -97,6 +97,16 @@ Populate the feed with 20 realistic multi-agent Protocol v2 events (covering `An
 npm run simulate
 ```
 
+## Native MCP Integration (`Relay-MCP`)
+
+Pair **Relay** with **[Relay-MCP](https://github.com/WeScripts/Relay-MCP)** so AI coding agents (`Antigravity`, `Claude Code`, `Cursor`, `Windsurf`, `Codex CLI`) can stream steps via native Zod-validated MCP tools (`relay_step_start`, `relay_step_finish`, `relay_note`, `relay_waiting_user`, `relay_get_feed`, `relay_health`) instead of shell `curl` commands:
+
+1. Start **Relay** on `http://localhost:3045` (`npm run dev`).
+2. Clone and build **[Relay-MCP](https://github.com/WeScripts/Relay-MCP)** (`npm install && npm run build`).
+3. Register `dist/index.js` in your MCP client with `RELAY_URL=http://localhost:3045` (and `RELAY_API_KEY` if enabled).
+
+See **[docs/MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md)** for the full step-by-step setup, tool-to-UI mapping, and multi-agent configuration guide.
+
 ## Usage Scenarios
 
 | Scenario | How Relay Handles It |
@@ -111,13 +121,15 @@ npm run simulate
 
 | Method | Endpoint | Purpose |
 | :--- | :--- | :--- |
-| `GET` | `/api/health` | Server health and post count |
+| `GET` | `/api/health` | Server health, storage backend, auth status, and post count |
 | `GET` | `/api/posts` | List persisted feed posts (supports filtering) |
 | `POST` | `/api/posts` | Publish a structured Protocol v2 step update |
 | `GET` | `/api/post` | Query-string fallback for lightweight `note` updates |
-| `PATCH` | `/api/posts/:id` | Pin, star, or archive an existing post |
+| `PATCH` | `/api/posts/bulk` | Bulk pin, star, archive, or mark milestone on multiple posts |
+| `PATCH` | `/api/posts/:id` | Pin, star, archive, or update an existing post |
 | `DELETE` | `/api/posts/:id` | Delete a single post |
-| `GET` | `/api/stream` | Server-Sent Events (SSE) live update stream |
+| `DELETE` | `/api/posts` | Clear all persisted posts and broadcast `feed:cleared` |
+| `GET` | `/api/stream` | Server-Sent Events (SSE) live update stream (supports `Last-Event-ID` replay) |
 
 ## Configuration
 
@@ -131,7 +143,7 @@ Copy `.env.example` to `.env` or edit `relay.config.json`:
 | `RELAY_DATA_FILE` | `dataFile` | `data/feed.json` | JSON persistence path |
 | `RELAY_SQLITE_FILE` | `sqliteFile` | `data/feed.db` | SQLite database path (when `RELAY_STORAGE=sqlite`) |
 | `RELAY_MAX_POSTS` | `maxPosts` | `500` | Maximum retained posts |
-| `RELAY_API_KEY` | — | *(unset)* | Optional bearer/header API key |
+| `RELAY_API_KEY` | — | *(unset)* | Optional `Bearer` / `x-relay-key` API key protecting all `/api/*` routes except `/api/health` |
 
 ## Scripts
 

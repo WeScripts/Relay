@@ -18,5 +18,6 @@ We will acknowledge receipt promptly and work on a fix before public disclosure.
 
 ## Built-in Protections
 
-- `server.ts` automatically redacts common secret patterns (`Bearer` tokens, `sk-*`, `ghp-*`/`glpat-*`, inline `password`/`api_key` values, and URL basic-auth credentials) via `redactSecrets()` before persisting or broadcasting feed posts.
-- Optional API authentication can be enabled by setting `RELAY_API_KEY` in `.env`.
+- `server.ts` automatically redacts common secret patterns (`Bearer` tokens, `sk-*`, `AKIA*`, `AIza*`, `npm_*`, `ghp-*`/`gho-*`/`ghu-*`/`ghs-*`/`glpat-*`/`xox*-*`, inline `password`/`secret`/`api_key`/`access_token` values, and URL basic-auth credentials) via `redactSecrets()` before persisting or broadcasting feed posts.
+- Optional API authentication can be enabled by setting `RELAY_API_KEY` in `.env`, which enforces timing-safe `Bearer` or `x-relay-key` validation across all `/api/*` endpoints except `/api/health`.
+- Responses include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: same-origin` headers.

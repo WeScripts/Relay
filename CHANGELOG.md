@@ -16,4 +16,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Multi-format exports (`JSON`, `NDJSON`, `CSV`, `Markdown`, zero-dependency `ZIP` bundle) plus copyable live REST/SSE/curl feed endpoints.
 - Cross-platform launchers (`start.bat` for Windows, `start.sh` for Linux/macOS) and `npm run simulate` demo seeder (20 events across 6 agents & 6 channels).
 - Offline-resilient `localStorage` caching, queue fallback, and automatic SSE reconnect resync.
-- Vitest + Supertest + Testing Library test suite (9 test files, 20 tests).
+- Vitest + Supertest + Testing Library test suite (10 test files, 21 tests).

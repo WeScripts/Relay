@@ -61,7 +61,7 @@ Relay favors **clarity and signal density over decoration**. Modeled after moder
 
 ## 3. Layout, Grid & Spacing
 
-- **Viewport & Container**: Centered max-width container (`max-w-7xl`) with `16px`–`24px` horizontal gutters and a sticky top navigation bar housing tab switches (**Stream**, **Runs**, **Velocity**, **AI Prompt**, **API Guide**), SSE connection indicator, and theme toggle.
+- **Viewport & Container**: Configurable page width container (`Standard`, `Wide`, `Full Width`, `Full No-Limit`, and `Custom px` from `640px` to `3840px`) with `16px`–`24px` horizontal gutters and a sticky top navigation bar housing tab switches (**Stream**, **Runs**, **Velocity**, **AI Prompt**, **API Guide**), SSE connection indicator, and theme toggle.
 - **4px Base Grid**: All gaps and paddings derive from `4px` increments (`8px` compact control gaps, `16px` card padding, `24px` section separation).
 - **Stream Ergonomics**: Long multi-line updates (e.g., milestone closeouts) collapse cleanly with an inline expand toggle; live SSE updates respect an **Auto-refresh: Live / Paused** toggle so reading never jumps mid-inspection.
 
